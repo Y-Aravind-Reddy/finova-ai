@@ -193,6 +193,11 @@ const SuperAdminDashboard: React.FC<SuperAdminDashboardProps> = ({
   // User Provisioning (New Account)
   const handleSaveUser = async (userData: Partial<UserAccount>) => {
     setActionNotice(null);
+    if (userData.role && userData.role !== 'ADMIN') {
+      setActionNotice({ type: 'error', message: 'Super Admin can only create Company Admin accounts.' });
+      setEditingUser(null);
+      return;
+    }
     const targetTenant = getTenantById(userData.tenantId);
     const newId = `USR-${Math.floor(1000 + Math.random() * 9000)}`;
     const newUser: UserAccount = {

@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { FinovaLogo } from './FinovaLogo';
+import { LoginWorldBackdrop } from './auth/LoginWorldBackdrop';
 import { authenticateUserAsync, authenticateDemoPersona } from '../data/authStore';
 import { supabase, isSupabaseConfigured, SUPABASE_PROJECT_URL, checkSupabaseConnection, ConnectionStatus } from '../lib/supabase';
 import { UserAccount } from '../data/finovaDatasets';
@@ -60,9 +61,9 @@ const LoginPage: React.FC<LoginPageProps> = ({
 
 
   return (
-    <div className="min-h-screen bg-[#121212] text-[#FAF7F0] flex flex-col justify-between p-4 sm:p-8 relative overflow-hidden">
-      {/* Background Gold/Copper Ambient Glow */}
-      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[700px] h-[500px] bg-gradient-to-tr from-[#D4A017]/10 via-[#B87333]/10 to-transparent rounded-full blur-[150px] pointer-events-none" />
+    <div className="min-h-screen bg-[#080808] text-[#FAF7F0] flex flex-col justify-between p-4 sm:p-8 relative overflow-hidden">
+      {/* Premium dotted world map backdrop (decorative) */}
+      <LoginWorldBackdrop />
 
       {/* Top Header */}
       <div className="flex items-center justify-between z-10 max-w-6xl mx-auto w-full">
@@ -77,7 +78,7 @@ const LoginPage: React.FC<LoginPageProps> = ({
 
       {/* Main Authentication Box */}
       <div className="max-w-xl w-full mx-auto my-6 z-10">
-        <div className="bg-[#262626]/95 border border-[#3A3A3A] hover:border-[#D4A017]/40 transition-colors rounded-2xl shadow-[0_20px_60px_rgba(0,0,0,0.8)] backdrop-blur-2xl p-6 sm:p-8">
+        <div className="bg-[#151515]/75 border border-[#E5BD69]/35 hover:border-[#E5BD69]/55 transition-colors rounded-2xl shadow-[0_24px_70px_rgba(0,0,0,0.85),0_0_48px_rgba(212,160,23,0.13),inset_0_1px_0_rgba(250,247,240,0.06)] backdrop-blur-xl p-6 sm:p-8">
           {/* Logo on Login Page */}
           <div className="flex flex-col items-center text-center pb-5 border-b border-[#3A3A3A]">
             <FinovaLogo variant="icon" size="lg" className="mb-2.5" />

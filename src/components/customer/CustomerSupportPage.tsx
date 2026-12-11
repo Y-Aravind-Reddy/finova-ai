@@ -22,6 +22,7 @@ const CustomerSupportPage: React.FC<CustomerSupportPageProps> = ({ currentUser: 
   const [ticketMessage, setTicketMessage] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
 
   const [tickets, setTickets] = useState<SupportTicket[]>([]);
   const [loadingTickets, setLoadingTickets] = useState<boolean>(true);
@@ -55,10 +56,10 @@ const CustomerSupportPage: React.FC<CustomerSupportPageProps> = ({ currentUser: 
     if (!ticketSubject.trim()) return;
 
     setSubmitting(true);
-    const newId = `TICK-${Math.floor(1000 + Math.random() * 9000)}`;
+    setSubmitError(null);
+    const newId = `TICK-${Date.now().toString(36).toUpperCase()}-${Math.floor(100 + Math.random() * 900)}`;
 
-    const newTicketRecord = {
-      id: newId,
+    const baseRecord = {
       ticket_id: newId,
       user_id: activeUser?.id || null,
       tenant_id: tenantId,
@@ -72,17 +73,29 @@ const CustomerSupportPage: React.FC<CustomerSupportPageProps> = ({ currentUser: 
       opened_at: new Date().toISOString(),
       sla_target_hours: ticketPriority === 'Urgent' ? 2 : ticketPriority === 'High' ? 4 : 8,
       hours_open: 0,
-      notes: ticketMessage.trim() || ticketSubject.trim(),
     };
 
     if (isSupabaseConfigured()) {
       try {
-        const { error } = await supabase.from('support_tickets').insert([newTicketRecord]);
+        // subject / notes columns are added by migration 20261136; fall back
+        // to the base columns if that migration has not been applied yet.
+        let { error } = await supabase.from('support_tickets').insert([
+          { ...baseRecord, subject: ticketSubject.trim(), notes: ticketMessage.trim() || null },
+        ]);
+        if (error && /subject|notes/i.test(error.message)) {
+          ({ error } = await supabase.from('support_tickets').insert([baseRecord]));
+        }
         if (error) {
-          console.warn('Supabase ticket insert note:', error.message);
+          console.error('Support ticket insert failed:', error.message);
+          setSubmitError(error.message);
+          setSubmitting(false);
+          return;
         }
       } catch (err) {
-        console.warn('Support ticket insert exception:', err);
+        console.error('Support ticket insert exception:', err);
+        setSubmitError((err as Error)?.message || 'Could not submit the ticket.');
+        setSubmitting(false);
+        return;
       }
     }
 
@@ -159,6 +172,12 @@ const CustomerSupportPage: React.FC<CustomerSupportPageProps> = ({ currentUser: 
             <div className="p-3 bg-[#301B05] border border-[#D4A017] rounded-xl text-[#F5C542] flex items-center gap-2">
               <CheckCircle2 size={16} />
               <span>Inquiry dispatched with Priority {ticketPriority} to {companyName} Operations. Record inserted into database.</span>
+            </div>
+          )}
+
+          {submitError && (
+            <div className="p-3 bg-[#2A0F0F] border border-red-500/60 rounded-xl text-red-300 text-xs">
+              Ticket could not be submitted: {submitError}
             </div>
           )}
 

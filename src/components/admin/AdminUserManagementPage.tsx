@@ -1,8 +1,9 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { Users, Search, Building2, Shield, RotateCw, AlertCircle, ShieldCheck } from 'lucide-react';
+import { Users, Search, Building2, Shield, RotateCw, AlertCircle, ShieldCheck, UserCog } from 'lucide-react';
 import { UserAccount } from '../../data/finovaDatasets';
 import { fetchProfilesResultFromDb, QueryResultState } from '../../services/finovaDatabase';
 import { isSupabaseConfigured } from '../../lib/supabase';
+import { ChangeRoleModal } from '../common/ChangeRoleModal';
 
 interface AdminUserManagementPageProps {
   users: UserAccount[];
@@ -24,6 +25,16 @@ const AdminUserManagementPage: React.FC<AdminUserManagementPageProps> = ({
   const [queryError, setQueryError] = useState<string | null>(null);
   const [liveDbProfiles, setLiveDbProfiles] = useState<UserAccount[]>([]);
   const [queryState, setQueryState] = useState<QueryResultState>('live_records');
+  const [roleTarget, setRoleTarget] = useState<UserAccount | null>(null);
+  const [roleNotice, setRoleNotice] = useState<string | null>(null);
+
+  const handleRoleChanged = (updated: UserAccount) => {
+    const apply = (list: UserAccount[]) => list.map((u) => (u.id === updated.id ? { ...u, ...updated } : u));
+    setLiveDbProfiles((prev) => apply(prev));
+    onUpdateUsers?.(apply(liveDbProfiles.length > 0 ? liveDbProfiles : users));
+    setRoleNotice(`${updated.name} is now ${updated.role.replace(/_/g, ' ')}.`);
+    setTimeout(() => setRoleNotice(null), 5000);
+  };
 
   const tenantId = currentUser?.tenantId || 'tenant_apex_bank';
   const companyName = currentUser?.tenantName || 'Apex Global Bank';
@@ -231,12 +242,13 @@ const AdminUserManagementPage: React.FC<AdminUserManagementPageProps> = ({
                 <th className="pb-3">Security 2FA</th>
                 <th className="pb-3">Account Status</th>
                 <th className="pb-3">Last Active</th>
+                <th className="pb-3 text-right">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[#3A3A3A] text-[#FAF7F0]">
               {loading ? (
                 <tr>
-                  <td colSpan={6} className="py-12 text-center text-[#9CA3AF]">
+                  <td colSpan={7} className="py-12 text-center text-[#9CA3AF]">
                     <RotateCw size={22} className="mx-auto mb-2 text-[#D4A017] animate-spin" />
                     <p className="font-semibold text-[#FAF7F0]">Querying Workspace Profiles...</p>
                     <p className="text-[11px] text-[#9CA3AF] mt-0.5">
@@ -246,7 +258,7 @@ const AdminUserManagementPage: React.FC<AdminUserManagementPageProps> = ({
                 </tr>
               ) : !queryError && filtered.length === 0 ? (
                 <tr>
-                  <td colSpan={6} className="py-8 text-center text-[#9CA3AF]">
+                  <td colSpan={7} className="py-8 text-center text-[#9CA3AF]">
                     <Users size={22} className="mx-auto mb-2 text-[#D4A017] opacity-60" />
                     <p className="font-semibold text-[#FAF7F0]">No Accounts Found</p>
                     <p className="text-[11px] text-[#9CA3AF] mt-0.5">
@@ -314,6 +326,22 @@ const AdminUserManagementPage: React.FC<AdminUserManagementPageProps> = ({
                         Not Tracked
                       </span>
                     </td>
+
+                    {/* Actions */}
+                    <td className="py-3 text-right">
+                      {u.id === currentUser?.id ? (
+                        <span className="text-[10px] text-zinc-500 italic">You</span>
+                      ) : currentUser?.role === 'ADMIN' && u.role !== 'CUSTOMER' ? (
+                        <span className="text-[10px] text-zinc-500">—</span>
+                      ) : (
+                        <button
+                          onClick={() => setRoleTarget(u)}
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[10px] font-bold bg-[#121212] border border-[#3A3A3A] text-[#E6C78B] hover:border-[#D4A017]"
+                        >
+                          <UserCog size={12} /> Change Role
+                        </button>
+                      )}
+                    </td>
                   </tr>
                 ))
               )}
@@ -321,6 +349,21 @@ const AdminUserManagementPage: React.FC<AdminUserManagementPageProps> = ({
           </table>
         </div>
       </div>
+
+      {roleNotice && (
+        <div className="p-3 rounded-xl bg-emerald-950/40 border border-emerald-500/50 text-emerald-200 text-xs">
+          {roleNotice}
+        </div>
+      )}
+
+      <ChangeRoleModal
+        isOpen={Boolean(roleTarget)}
+        onClose={() => setRoleTarget(null)}
+        targetUser={roleTarget}
+        currentRole={currentUser?.role || 'ADMIN'}
+        currentUserTenantId={tenantId}
+        onRoleChanged={handleRoleChanged}
+      />
     </div>
   );
 };

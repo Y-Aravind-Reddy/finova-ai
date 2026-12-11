@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { UserAccount, UserRole } from '../../data/finovaDatasets';
 import { updateUserRoleInDb } from '../../services/finovaDatabase';
 import { getTenantById } from '../../data/tenantStore';
-import { AUTHORIZED_SUPER_ADMIN_EMAIL } from '../../data/authStore';
+import { AUTHORIZED_SUPER_ADMIN_EMAIL, getStoredSession } from '../../data/authStore';
 import { ShieldCheck, Lock, Building2, AlertTriangle, CheckCircle2, RotateCw, UserCheck } from 'lucide-react';
 
 interface ChangeRoleModalProps {
@@ -45,9 +45,11 @@ export const ChangeRoleModal: React.FC<ChangeRoleModalProps> = ({
   const isTargetAuthorizedSuperAdmin =
     targetUser.email.toLowerCase().trim() === AUTHORIZED_SUPER_ADMIN_EMAIL.toLowerCase();
 
-  // Governance Rule 1: Admin cannot modify another Admin or Super Admin
-  const isTargetAdminOrSuper = targetUser.role === 'ADMIN' || targetUser.role === 'SUPER_ADMIN';
-  const adminBlockedFromTarget = isAdmin && isTargetAdminOrSuper;
+  // Governance Rule 1: Admin may only promote a CUSTOMER to SUPPORT_EXECUTIVE or
+  // FINANCE_ANALYST - never staff/admin accounts, and never their own role.
+  const isSelf =
+    Boolean(getStoredSession()?.user?.id) && getStoredSession()?.user?.id === targetUser.id;
+  const adminBlockedFromTarget = isAdmin && (targetUser.role !== 'CUSTOMER' || isSelf);
 
   // Governance Rule 2: Admin cannot modify accounts in other tenants
   const tenantMismatch =
@@ -72,8 +74,8 @@ export const ChangeRoleModal: React.FC<ChangeRoleModalProps> = ({
       return roles;
     }
     if (isAdmin) {
-      // Company Admins may only assign non-admin staff and customer roles within their tenant
-      return ['FINANCE_ANALYST', 'SUPPORT_EXECUTIVE', 'CUSTOMER'];
+      // Company Admins may only move a Customer to Support Executive or Finance Analyst
+      return ['CUSTOMER', 'SUPPORT_EXECUTIVE', 'FINANCE_ANALYST'];
     }
     return [];
   };
@@ -162,7 +164,9 @@ export const ChangeRoleModal: React.FC<ChangeRoleModalProps> = ({
             <div>
               <p className="font-bold text-xs">Governance Clearance Restriction</p>
               <p className="text-[11px] text-amber-200/90 mt-0.5">
-                Company Admins are strictly prohibited from modifying Admin or Super Admin accounts. Escalation to Platform Super Admin is required.
+                {isSelf
+                  ? 'You cannot change your own role. Ask the Platform Super Admin.'
+                  : 'Company Admins can only change the role of a Customer (to Support Executive or Finance Analyst).'}
               </p>
             </div>
           </div>

@@ -1,5 +1,7 @@
 import React, { useState } from 'react';
 import { FinovaLogo } from './FinovaLogo';
+import { HeroLeftScene, HeroRightCards, useHeroParallax } from './landing/HeroGlassVisuals';
+import { HeroArchitectureBackdrop, HeroTrustStrip } from './landing/HeroArchitecture';
 import {
   ShieldCheck,
   TrendingUp,
@@ -57,6 +59,7 @@ const LandingPage: React.FC<LandingPageProps> = ({
   onGoToSignup,
 }) => {
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  const heroRef = useHeroParallax<HTMLElement>();
   const [selectedCapability, setSelectedCapability] = useState<CapabilityItem | null>(null);
   const [privacyModalOpen, setPrivacyModalOpen] = useState(false);
   const [termsModalOpen, setTermsModalOpen] = useState(false);
@@ -410,16 +413,38 @@ const LandingPage: React.FC<LandingPageProps> = ({
       {/* ========================================================
           4. HERO SECTION
           ======================================================== */}
-      <section
-        id="home"
-        className="relative pt-16 sm:pt-24 pb-20 px-4 sm:px-8 max-w-7xl mx-auto overflow-hidden"
-      >
-        {/* Subtle Architectural Glow Background */}
-        <div className="absolute top-1/4 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[700px] h-[360px] bg-[#D4A017]/10 rounded-full blur-[140px] pointer-events-none" />
+      <section id="home" ref={heroRef} className="relative overflow-hidden isolate">
+        {/* Institutional architecture backdrop: photo + black/gold grading + grid + gold geometry */}
+        <HeroArchitectureBackdrop />
 
-        <div className="text-center max-w-4xl mx-auto relative z-10">
+        <div className="relative pt-16 sm:pt-24 pb-20 px-4 sm:px-8 max-w-[1440px] mx-auto">
+        {/* Obsidian Gold Glass composition: 3D scene left (lg+), glass cards right (xl+) */}
+        <div className="relative lg:min-h-[600px] flex items-center justify-center">
+        {/* Reflective floor light streaks */}
+        <svg className="hidden lg:block absolute left-1/2 -translate-x-1/2 bottom-[-40px] w-[130%] h-[180px] pointer-events-none" viewBox="0 0 1600 180" fill="none" preserveAspectRatio="none" aria-hidden="true">
+          <defs>
+            <linearGradient id="hero-floor" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0" stopColor="#D4A017" stopOpacity="0" />
+              <stop offset="0.5" stopColor="#E6C78B" stopOpacity="0.55" />
+              <stop offset="1" stopColor="#D4A017" stopOpacity="0" />
+            </linearGradient>
+          </defs>
+          <path d="M0 150 C 400 60, 1200 60, 1600 150" stroke="url(#hero-floor)" strokeWidth="1.5" />
+          <path d="M0 170 C 500 95, 1100 95, 1600 170" stroke="url(#hero-floor)" strokeWidth="1" opacity="0.6" />
+          <ellipse cx="800" cy="120" rx="520" ry="28" fill="#D4A017" opacity="0.06" />
+        </svg>
+
+        <div className="hidden lg:block absolute -left-8 top-1/2 -translate-y-1/2 w-[46%] xl:w-[34%] 2xl:w-[38%] h-[640px] pointer-events-none select-none opacity-30 xl:opacity-80 hero-scene-mask">
+          <HeroLeftScene />
+        </div>
+
+        <div className="hidden xl:block absolute right-0 top-1/2 -translate-y-1/2 w-[23%] 2xl:w-[27%] max-w-[380px] select-none">
+          <HeroRightCards />
+        </div>
+
+        <div className="text-center max-w-4xl xl:max-w-[660px] mx-auto relative z-10">
           {/* Unboxed Brand Sub-Kicker */}
-          <div className="inline-flex items-center gap-2 text-xs font-mono text-[#D4A017] tracking-wider uppercase mb-5">
+          <div className="hero-glass inline-flex items-center gap-2 px-4 py-2 rounded-full text-xs font-mono text-[#D4A017] tracking-wider uppercase mb-6">
             <span className="w-1.5 h-1.5 rounded-full bg-[#D4A017] animate-pulse" />
             <span>Finova AI Platform</span>
             <span className="text-[#3A3A3A]">/</span>
@@ -427,12 +452,14 @@ const LandingPage: React.FC<LandingPageProps> = ({
           </div>
 
           {/* Headline - Exact User Spec */}
-          <h1 className="font-cinzel text-3xl sm:text-5xl md:text-6xl font-black tracking-tight text-transparent bg-clip-text bg-gradient-to-b from-[#FAF7F0] via-[#FAF7F0] to-[#E6C78B] leading-[1.15]">
-            Smarter Finance. Faster Operations. Better Decisions.
+          <h1 className="font-cinzel text-3xl sm:text-5xl md:text-6xl font-black tracking-tight text-transparent bg-clip-text bg-gradient-to-b from-[#FAF7F0] via-[#FAF7F0] to-[#E6C78B] leading-[1.15] lg:[filter:drop-shadow(0_4px_22px_rgba(0,0,0,0.9))]">
+            <span className="xl:block">Smarter Finance. </span>
+            <span className="xl:block text-transparent bg-clip-text bg-gradient-to-r from-[#F5C542] via-[#E6C78B] to-[#D4A017]">Faster Operations. </span>
+            <span className="xl:block">Better Decisions.</span>
           </h1>
 
           {/* Supporting Text - Exact User Spec */}
-          <p className="mt-6 text-sm sm:text-base md:text-lg text-[#FAF7F0]/85 font-sans max-w-3xl mx-auto leading-relaxed">
+          <p className="mt-6 text-sm sm:text-base md:text-lg text-[#FAF7F0]/85 font-sans max-w-3xl mx-auto leading-relaxed lg:[text-shadow:0_2px_16px_rgba(0,0,0,0.95)]">
             An AI-powered financial operations platform that helps financial organisations streamline transaction analytics, fraud monitoring, document processing, KYC workflows and customer support.
           </p>
 
@@ -452,6 +479,8 @@ const LandingPage: React.FC<LandingPageProps> = ({
               <span>Get Started</span>
             </button>
           </div>
+        </div>
+
         </div>
 
         {/* Hero Interactive Analytics Preview Graphic (Graphite + Gold + Copper) */}
@@ -604,7 +633,13 @@ const LandingPage: React.FC<LandingPageProps> = ({
             </div>
           </div>
         </div>
+        </div>
       </section>
+
+      {/* ========================================================
+          4b. TRUST CAPABILITIES (implemented platform controls only)
+          ======================================================== */}
+      <HeroTrustStrip />
 
       {/* ========================================================
           5. PLATFORM CAPABILITIES (6 CARDS)

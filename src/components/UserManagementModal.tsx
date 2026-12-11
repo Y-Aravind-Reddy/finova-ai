@@ -30,6 +30,8 @@ export const UserManagementModal: React.FC<UserManagementModalProps> = ({
   // Compute allowed roles that current user is permitted to create/assign
   const getAllowedRoles = (): UserRole[] => {
     if (currentRole === 'SUPER_ADMIN') {
+      // Super Admin provisions Company Admins only; other roles are managed by each Admin
+      if (!editingUser) return ['ADMIN'];
       const roles: UserRole[] = ['ADMIN', 'FINANCE_ANALYST', 'SUPPORT_EXECUTIVE', 'CUSTOMER'];
       // Only the authenticated account for aravindvicky629@gmail.com can ever hold SUPER_ADMIN
       if (isEditingAuthorizedSuperAdmin) {

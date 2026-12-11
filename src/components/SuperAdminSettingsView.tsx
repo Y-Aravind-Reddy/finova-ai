@@ -139,7 +139,8 @@ const SuperAdminSettingsView: React.FC<SuperAdminSettingsViewProps> = ({
         id: `USR-${Math.floor(1000 + Math.random() * 9000)}`,
         name: userData.name || 'New Account',
         email: userData.email || '',
-        role: userData.role || 'ADMIN',
+        // Super Admin provisions Company Admins only
+        role: 'ADMIN',
         status: userData.status || 'Active',
         tier: userData.tier || 'Executive Staff',
         createdDate: new Date().toISOString().split('T')[0],

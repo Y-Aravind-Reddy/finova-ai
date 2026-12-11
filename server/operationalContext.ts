@@ -47,6 +47,16 @@ export interface OperationalAiContext {
     pendingClientCount: number;
     slaCompliancePct: number;
     averageCsat: number;
+    /** CUSTOMER only: the caller's own most recent tickets (newest first) */
+    recentTickets?: Array<{
+      ticketId: string;
+      subject: string | null;
+      category: string;
+      priority: string;
+      status: string;
+      openedAt: string;
+      assignedExecutive: string | null;
+    }>;
   };
   kyc?: {
     scope: 'INSTITUTIONAL' | 'SELF_ONLY';
@@ -267,11 +277,20 @@ export async function getOperationalAiContext(params: {
     }
   } else if (role === 'CUSTOMER') {
     try {
-      const { data: ownTickets, error: ownSupErr } = await supabaseUser
-        .from('support_tickets')
-        .select('status')
-        .eq('user_id', userId)
-        .limit(100);
+      const baseCols = 'ticket_id, category, priority, status, opened_at, assigned_executive';
+      const selectOwnTickets = (cols: string) =>
+        supabaseUser
+          .from('support_tickets')
+          .select(cols)
+          .eq('user_id', userId)
+          .order('opened_at', { ascending: false })
+          .limit(100);
+
+      // `subject` exists only after migration 20261136; retry without it if missing
+      let { data: ownTickets, error: ownSupErr } = await selectOwnTickets(`${baseCols}, subject`);
+      if (ownSupErr && /subject/i.test(ownSupErr.message || '')) {
+        ({ data: ownTickets, error: ownSupErr } = await selectOwnTickets(baseCols));
+      }
 
       if (ownSupErr) {
         ctx.nodeStatuses.push({
@@ -289,6 +308,17 @@ export async function getOperationalAiContext(params: {
           pendingClientCount: rows.filter((r: any) => r.status === 'Pending Client').length,
           slaCompliancePct: 0,
           averageCsat: 0,
+          recentTickets: rows.slice(0, 5).map((r: any) => ({
+            ticketId: sanitizeUntrustedText(r.ticket_id, 40),
+            subject: r.subject ? sanitizeUntrustedText(r.subject, 120) : null,
+            category: sanitizeUntrustedText(r.category, 60),
+            priority: sanitizeUntrustedText(r.priority, 20),
+            status: sanitizeUntrustedText(r.status, 30),
+            openedAt: String(r.opened_at || ''),
+            assignedExecutive: r.assigned_executive
+              ? sanitizeUntrustedText(r.assigned_executive, 60)
+              : null,
+          })),
         };
         ctx.nodeStatuses.push({ node: 'support_desk', status: 'OPERATIONAL' });
       }
