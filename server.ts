@@ -1023,6 +1023,48 @@ async function createApp() {
     }
   });
 
+  // ============================================================================
+  // FINOVA AGENTS SERVICE PROXY (role-based agents on Render)
+  // Forwards /api/agents/* to AGENTS_API_URL with the caller's Authorization
+  // header. Role and tenant are resolved by the agents service from profiles.
+  // /api/jobs/* is intentionally NOT proxied (pg_cron calls it directly).
+  // ============================================================================
+  const AGENTS_TIMEOUT_MS = 120_000; // Render free tier can take ~1 min to wake
+
+  app.all('/api/agents/*splat', async (req: Request, res: Response) => {
+    const agentsBase = (process.env.AGENTS_API_URL || '').trim().replace(/\/+$/, '');
+    if (!agentsBase) {
+      res.status(503).json({ error: 'Agents service not configured', details: 'AGENTS_API_URL is not set.' });
+      return;
+    }
+
+    const headers: Record<string, string> = {};
+    if (typeof req.headers.authorization === 'string') headers.Authorization = req.headers.authorization;
+
+    const hasBody = req.method !== 'GET' && req.method !== 'HEAD' && req.body !== undefined;
+    if (hasBody) headers['Content-Type'] = 'application/json';
+
+    try {
+      const upstream = await fetch(`${agentsBase}${req.originalUrl}`, {
+        method: req.method,
+        headers,
+        body: hasBody ? JSON.stringify(req.body) : undefined,
+        signal: AbortSignal.timeout(AGENTS_TIMEOUT_MS),
+      });
+      const text = await upstream.text();
+      res
+        .status(upstream.status)
+        .type(upstream.headers.get('content-type') || 'application/json')
+        .send(text);
+    } catch (err) {
+      const timedOut = (err as Error)?.name === 'TimeoutError';
+      res.status(timedOut ? 504 : 502).json({
+        error: timedOut ? 'Agent service timed out' : 'Agent service unavailable',
+        details: (err as Error)?.message || 'Upstream failure',
+      });
+    }
+  });
+
   const httpServer = http.createServer(app);
 
   if (process.env.NODE_ENV !== 'production') {

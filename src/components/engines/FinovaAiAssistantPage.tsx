@@ -13,10 +13,20 @@ import {
   AlertTriangle,
   Database,
   BookOpen,
+  ChevronDown,
+  ChevronRight,
+  Network,
 } from 'lucide-react';
 import { UserRole } from '../../data/finovaDatasets';
 import { supabase } from '../../lib/supabase';
 import { invokeFinovaAiChat } from '../../services/finovaAiClient';
+import {
+  AgentApiError,
+  AgentMeResponse,
+  AgentStep,
+  fetchAgentMe,
+  sendAgentMessage,
+} from '../../services/agentsClient';
 import { checkRagHealth, RagHealthResponse, RagSourceDocument } from '../../services/ragService';
 import {
   fetchAiConfigurationResultFromDb,
@@ -39,6 +49,10 @@ interface Message {
   found?: boolean;
   sources?: RagSourceDocument[];
   isError?: boolean;
+  /** Agent mode: the tools the agent ran for this answer */
+  agentSteps?: AgentStep[];
+  /** Set on a failed message that can be sent again */
+  retryQuery?: string;
   telemetry?: {
     model: string;
     latencyMs: number;
@@ -105,6 +119,65 @@ function citationsToSources(citations: any[] | null | undefined): RagSourceDocum
 
 const nowStamp = () => new Date().toLocaleTimeString() + ' UTC';
 
+/** Maps an agent-service failure to a message the user can act on. */
+function agentErrorMessage(err: unknown): { text: string; retryable: boolean } {
+  if (err instanceof AgentApiError) {
+    if (err.status === 401 || err.status === 403) {
+      return { text: 'Your session has expired. Please sign in again.', retryable: false };
+    }
+    if (err.status === 429) {
+      return { text: 'Please wait a minute before sending another message to the agent.', retryable: false };
+    }
+    if (err.status === 503) {
+      return { text: 'The assistant is busy, try again.', retryable: true };
+    }
+    if (err.status === 400) {
+      return { text: err.message || 'The message could not be processed.', retryable: false };
+    }
+    if (err.status === 504) {
+      return { text: 'The agent did not answer in time. Please try again.', retryable: true };
+    }
+    return { text: err.message || 'The agent request could not be completed.', retryable: true };
+  }
+  return { text: (err as Error)?.message || 'The agent request could not be completed.', retryable: true };
+}
+
+const AgentStepsPanel: React.FC<{ steps: AgentStep[] }> = ({ steps }) => {
+  const [expanded, setExpanded] = useState(false);
+  return (
+    <div className="pt-2.5 border-t border-[#D4A017]/20 space-y-1.5">
+      <button
+        type="button"
+        onClick={() => setExpanded((v) => !v)}
+        className="text-[10px] font-bold text-[#E6C78B] flex items-center gap-1.5 hover:text-[#F5C542]"
+        aria-expanded={expanded}
+      >
+        {expanded ? <ChevronDown size={12} /> : <ChevronRight size={12} />}
+        <Network size={12} className="text-[#D4A017]" />
+        <span>Agent steps ({steps.length})</span>
+      </button>
+      {expanded && (
+        <ol className="space-y-1">
+          {steps.map((s, idx) => (
+            <li
+              key={`${s.tool}-${idx}`}
+              className="flex flex-wrap items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg bg-[#1A1A1A] border border-[#2E2E2E] text-[11px]"
+            >
+              <span className="text-[#FAF7F0] font-semibold">
+                {idx + 1}. {s.tool}
+              </span>
+              <span className={s.ok ? 'text-emerald-300' : 'text-[#FCA5A5]'}>
+                {s.ok ? 'ok' : 'failed'}
+                {s.summary ? ` · ${s.summary}` : ''}
+              </span>
+            </li>
+          ))}
+        </ol>
+      )}
+    </div>
+  );
+};
+
 const FinovaAiAssistantPage: React.FC<FinovaAiAssistantPageProps> = ({
   currentRole,
   userName,
@@ -117,6 +190,12 @@ const FinovaAiAssistantPage: React.FC<FinovaAiAssistantPageProps> = ({
   const [threadId, setThreadId] = useState<string | null>(null);
   const [kbHealth, setKbHealth] = useState<RagHealthResponse | null>(null);
   const [errorBanner, setErrorBanner] = useState<string | null>(null);
+
+  // Agent mode: role-based agents served by /api/agents/* (off = unchanged /api/ai/chat)
+  const [agentMode, setAgentMode] = useState(false);
+  const [agentMe, setAgentMe] = useState<AgentMeResponse | null>(null);
+  const [agentThreadId, setAgentThreadId] = useState<string | null>(null);
+  const [agentWaking, setAgentWaking] = useState(false);
 
   // Only ADMIN manages Knowledge Base documents (server enforces this as well)
   const isAdminOnly = currentRole === 'ADMIN';
@@ -217,6 +296,11 @@ const FinovaAiAssistantPage: React.FC<FinovaAiAssistantPageProps> = ({
       const session = sessionData?.session;
       if (!session) throw new Error('Institutional session required. Please re-authenticate.');
 
+      if (agentMode) {
+        await runAgentMessage(query, session.access_token);
+        return;
+      }
+
       const startTime = Date.now();
       const data = await invokeFinovaAiChat(session.access_token, { message: query, thread_id: threadId });
       if (data.thread_id) setThreadId(data.thread_id);
@@ -249,6 +333,54 @@ const FinovaAiAssistantPage: React.FC<FinovaAiAssistantPageProps> = ({
       ]);
     } finally {
       setIsGenerating(false);
+      setAgentWaking(false);
+    }
+  };
+
+  /** Agent mode: one turn through /api/agents/chat. Errors are shown in the chat, never thrown. */
+  const runAgentMessage = async (query: string, accessToken: string) => {
+    try {
+      let me = agentMe;
+      if (!me) {
+        me = await fetchAgentMe(accessToken);
+        setAgentMe(me);
+      }
+
+      const result = await sendAgentMessage(
+        accessToken,
+        { message: query, thread_id: agentThreadId },
+        { onSlow: () => setAgentWaking(true) }
+      );
+      if (result.thread_id) setAgentThreadId(result.thread_id);
+
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: `msg-agent-${Date.now()}`,
+          sender: 'assistant',
+          text: result.answer || 'The agent returned an empty response.',
+          timestamp: nowStamp(),
+          verifiedRole: me?.label || currentRole,
+          sources: result.sources.map((s) => ({ document: s.title, pages: [] })),
+          agentSteps: result.steps,
+        },
+      ]);
+    } catch (err) {
+      // A thread the server no longer knows (404) starts a new conversation next time.
+      if (err instanceof AgentApiError && err.status === 404) setAgentThreadId(null);
+      const { text, retryable } = agentErrorMessage(err);
+      setErrorBanner(text);
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: `msg-agent-err-${Date.now()}`,
+          sender: 'assistant',
+          text,
+          timestamp: nowStamp(),
+          isError: true,
+          retryQuery: retryable ? query : undefined,
+        },
+      ]);
     }
   };
 
@@ -287,6 +419,29 @@ const FinovaAiAssistantPage: React.FC<FinovaAiAssistantPageProps> = ({
         </div>
 
         <div className="flex items-center gap-2 flex-wrap">
+          <button
+            type="button"
+            role="switch"
+            aria-checked={agentMode}
+            onClick={() => {
+              setAgentMode((v) => !v);
+              setErrorBanner(null);
+            }}
+            disabled={isGenerating}
+            title="Agent mode answers with your role's agent and shows the tools it used"
+            className={`flex items-center gap-2 px-3.5 py-2 rounded-xl border text-xs font-mono font-bold whitespace-nowrap transition-colors disabled:opacity-50 ${
+              agentMode
+                ? 'bg-[#301B05] border-[#F5C542] text-[#F5C542]'
+                : 'bg-[#262626] border-[#D4A017]/40 text-[#9CA3AF] hover:text-[#F5C542]'
+            }`}
+          >
+            <span className={`relative inline-flex h-4 w-7 rounded-full transition-colors ${agentMode ? 'bg-[#D4A017]' : 'bg-[#3A3A3A]'}`}>
+              <span className={`absolute top-0.5 h-3 w-3 rounded-full bg-[#111111] transition-all ${agentMode ? 'left-3.5' : 'left-0.5'}`} />
+            </span>
+            <Network size={14} />
+            <span>{agentMode ? agentMe?.label || 'Agent mode' : 'Agent mode'}</span>
+          </button>
+
           {isAdminOnly && onNavigate && (
             <button
               type="button"
@@ -327,6 +482,7 @@ const FinovaAiAssistantPage: React.FC<FinovaAiAssistantPageProps> = ({
               onClick={() => {
                 setMessages(buildInitialMessages());
                 setThreadId(null);
+                setAgentThreadId(null);
                 setErrorBanner(null);
               }}
               className="text-[#9CA3AF] hover:text-[#FFF8E7] flex items-center gap-1 transition-colors"
@@ -385,6 +541,23 @@ const FinovaAiAssistantPage: React.FC<FinovaAiAssistantPageProps> = ({
                     </div>
                   )}
 
+                  {m.sender === 'assistant' && !m.isError && m.agentSteps && m.agentSteps.length > 0 && (
+                    <AgentStepsPanel steps={m.agentSteps} />
+                  )}
+
+                  {m.isError && m.retryQuery && (
+                    <div className="pt-2 border-t border-[#EF4444]/30 flex justify-end">
+                      <button
+                        type="button"
+                        onClick={() => handleSend(m.retryQuery)}
+                        disabled={isGenerating}
+                        className="px-3 py-1.5 rounded-lg bg-[#141414] border border-[#D4A017]/40 text-[#F5C542] font-bold text-[11px] hover:border-[#F5C542] disabled:opacity-40"
+                      >
+                        Retry
+                      </button>
+                    </div>
+                  )}
+
                   {m.sender === 'assistant' && !m.isError && m.id !== 'msg-1' && m.found === false && (
                     <div className="p-2 rounded-lg bg-[#1A1A1A] border border-[#3A3A3A] text-[#E6C78B] text-[10px] flex items-start gap-2">
                       <BookOpen size={12} className="shrink-0 mt-0.5 text-[#D4A017]" />
@@ -424,7 +597,13 @@ const FinovaAiAssistantPage: React.FC<FinovaAiAssistantPageProps> = ({
                 </div>
                 <div className="p-4 rounded-2xl bg-[#141414] border border-[#D4A017]/30 text-xs font-mono text-[#D4A017] flex items-center gap-2">
                   <Sparkles size={14} className="animate-pulse" />
-                  <span>Searching authorized policies and live telemetry...</span>
+                  <span>
+                    {agentMode
+                      ? agentWaking
+                        ? 'Waking up the agent… the first message after a quiet period can take about a minute.'
+                        : `${agentMe?.label || 'Agent'} is working…`
+                      : 'Searching authorized policies and live telemetry...'}
+                  </span>
                 </div>
               </div>
             )}

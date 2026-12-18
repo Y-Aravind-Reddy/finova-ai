@@ -26,6 +26,7 @@ import {
 import { Breadcrumbs } from './components/common/Breadcrumbs';
 import { RoleSidebar } from './components/RoleSidebar';
 import { FinovaAiCopilot } from './components/FinovaAiCopilot';
+import NotificationBell from './components/common/NotificationBell';
 
 // Lazy Load Pages & Views
 const ReportsView = lazy(() => import('./components/ReportsView'));
@@ -64,6 +65,8 @@ const AdminOperationsPage = lazy(() => import('./components/admin/AdminOperation
 const AdminCustomerManagementPage = lazy(() => import('./components/admin/AdminCustomerManagementPage'));
 const AdminUserManagementPage = lazy(() => import('./components/admin/AdminUserManagementPage'));
 const AdminKnowledgeBasePage = lazy(() => import('./components/admin/AdminKnowledgeBasePage'));
+const AdminAlertRulesPage = lazy(() => import('./components/admin/AdminAlertRulesPage'));
+const AdminAlertsPage = lazy(() => import('./components/admin/AdminAlertsPage'));
 
 // Finance Analyst Pages
 const FinanceTransactionAnalyticsPage = lazy(() => import('./components/finance/FinanceTransactionAnalyticsPage'));
@@ -472,6 +475,8 @@ export default function App() {
               case '/admin/customer-management':
                 return <AdminDashboard currentRole={userRole} users={usersList} onUpdateUsers={safeUpdateUsers} onRefreshUsers={refreshUsersListAsync} currentUser={currentUser} activeSection={currentRoute.split('/').pop()} />;
               case '/admin/knowledge-base': return <AdminKnowledgeBasePage currentUser={currentUser} />;
+              case '/admin/alert-rules': return <AdminAlertRulesPage currentUser={currentUser} />;
+              case '/admin/alerts': return <AdminAlertsPage currentUser={currentUser} onNavigate={navigateTo} />;
               case '/admin/reports': return <ReportsView currentUser={currentUser} />;
               case '/admin/profile': return <ProfileView currentRole={userRole} userName={currentUser.name} currentUser={currentUser} onUpdateUser={handleProfileUpdated} />;
               case '/admin/ai-assistant': return <FinovaAiAssistantPage currentRole={userRole} userName={currentUser.name} onNavigate={navigateTo} />;
@@ -530,12 +535,12 @@ export default function App() {
               case '/customer/profile': return <ProfileView currentRole={userRole} userName={currentUser.name} currentUser={currentUser} onUpdateUser={handleProfileUpdated} />;
               case '/customer/accounts': return <CustomerAccountsPage currentUser={currentUser} />;
               case '/customer/transactions': return <CustomerTransactionsPage currentUser={currentUser} />;
-              case '/customer/cards': return <CustomerCardsView customerName={currentUser.name} />;
+              case '/customer/cards': return <CustomerCardsView customerName={currentUser.name} onNavigate={navigateTo} />;
               case '/customer/kyc': return <CustomerKycPage currentUser={currentUser} tenantId={currentUser?.tenantId} onNavigateSection={navigateTo} />;
               case '/customer/documents': return <CustomerDocumentsPage currentUser={currentUser} tenantId={currentUser?.tenantId} />;
               case '/customer/ai-assistant': return <FinovaAiAssistantPage currentRole={userRole} userName={currentUser.name} />;
               case '/customer/support': return <CustomerSupportPage currentUser={currentUser} />;
-              case '/customer/notifications': return <CustomerNotificationsPage />;
+              case '/customer/notifications': return <CustomerNotificationsPage onNavigate={navigateTo} />;
               case '/customer/settings': return <CustomerSettingsPage currentUser={currentUser} />;
               default: return <CustomerDashboard onOpenCopilot={() => setCopilotOpen(true)} currentUser={currentUser} onNavigateSection={navigateTo} />;
             }
@@ -585,6 +590,7 @@ export default function App() {
               )}
             </div>
             <div className="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-xl bg-[#121212] border border-[#3A3A3A] text-xs font-mono text-[#E6C78B]"><span className="w-2 h-2 rounded-full bg-[#D4A017]" /><span className="font-bold uppercase tracking-wider">{userRole.replace('_', ' ')}</span></div>
+            {!isReadOnlyPreview && <NotificationBell onNavigate={navigateTo} role={userRole} />}
             <button onClick={() => setCopilotOpen(true)} className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-gradient-to-r from-[#D4A017] via-[#E6C78B] to-[#D4A017] text-[#1A1A1A] font-bold text-xs hover:brightness-110 shadow-[0_0_15px_rgba(212,160,23,0.35)] transition-all"><Bot size={15} /><span className="hidden sm:inline">AI Copilot</span></button>
           </div>
         </header>

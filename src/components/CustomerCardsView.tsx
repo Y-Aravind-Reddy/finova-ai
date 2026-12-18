@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { FinovaLogo } from './FinovaLogo';
+import { checkKycGate } from '../services/kycGate';
 import { ThreeDKpiCard } from './charts3d/ThreeDKpiCard';
 import { ThreeDColumnChart } from './charts3d/ThreeDColumnChart';
 import { ThreeDDonutChart } from './charts3d/ThreeDDonutChart';
@@ -45,10 +46,12 @@ export interface CardData {
 
 interface CustomerCardsViewProps {
   customerName?: string;
+  onNavigate?: (route: string) => void;
 }
 
 const CustomerCardsView: React.FC<CustomerCardsViewProps> = ({
   customerName = 'Harrison Croft',
+  onNavigate,
 }) => {
   const [cards, setCards] = useState<CardData[]>(() => {
     try {
@@ -76,9 +79,30 @@ const CustomerCardsView: React.FC<CustomerCardsViewProps> = ({
     setTimeout(() => setCopied(false), 2000);
   };
 
-  const toggleCardFreeze = () => {
+  const [kycHold, setKycHold] = useState(false);
+
+  /**
+   * KYC gate for card actions that switch something on (unfreeze, enable a feature).
+   * Locking a card is never gated, so a customer can always freeze it.
+   * Returns true when the action may proceed; otherwise shows the hold notice.
+   */
+  const passKycGate = async (action: string): Promise<boolean> => {
+    const result = await checkKycGate(action);
+    if (result.allowed) {
+      setKycHold(false);
+      return true;
+    }
+    setKycHold(true);
+    setFreezeNotice(result.message || 'Please upload your KYC documents to continue.');
+    setTimeout(() => setFreezeNotice(null), 8000);
+    return false;
+  };
+
+  const toggleCardFreeze = async () => {
     if (!currentCard) return;
     const newStatus: 'Active' | 'Frozen' = currentCard.status === 'Active' ? 'Frozen' : 'Active';
+    if (newStatus === 'Active' && !(await passKycGate('card_unfreeze'))) return;
+    setKycHold(false);
     const updated: CardData[] = cards.map((c, idx) => (idx === selectedCardIndex ? { ...c, status: newStatus } : c));
     setCards(updated);
     try {
@@ -92,8 +116,15 @@ const CustomerCardsView: React.FC<CustomerCardsViewProps> = ({
     setTimeout(() => setFreezeNotice(null), 4000);
   };
 
-  const toggleFeature = (feature: 'contactless' | 'online' | 'international') => {
+  const toggleFeature = async (feature: 'contactless' | 'online' | 'international') => {
     if (!currentCard) return;
+    const currentlyOn =
+      feature === 'contactless'
+        ? currentCard.contactlessEnabled
+        : feature === 'online'
+        ? currentCard.onlineEnabled
+        : currentCard.internationalEnabled;
+    if (!currentlyOn && !(await passKycGate(`card_enable_${feature}`))) return;
     const updated = cards.map((c, idx) => {
       if (idx !== selectedCardIndex) return c;
       if (feature === 'contactless') return { ...c, contactlessEnabled: !c.contactlessEnabled };
@@ -223,12 +254,22 @@ const CustomerCardsView: React.FC<CustomerCardsViewProps> = ({
             <Shield size={16} className="text-[#F5C542]" />
             <span>{freezeNotice}</span>
           </div>
-          <button
-            onClick={() => setFreezeNotice(null)}
-            className="text-[#F5C542] hover:text-[#FFF8E7] text-xs font-bold"
-          >
-            ✕
-          </button>
+          <div className="flex items-center gap-3">
+            {kycHold && onNavigate && (
+              <button
+                onClick={() => onNavigate('/customer/kyc')}
+                className="px-2.5 py-1 rounded-lg bg-[#D4A017] text-[#111111] font-bold text-[11px] hover:brightness-110"
+              >
+                Upload KYC
+              </button>
+            )}
+            <button
+              onClick={() => setFreezeNotice(null)}
+              className="text-[#F5C542] hover:text-[#FFF8E7] text-xs font-bold"
+            >
+              ✕
+            </button>
+          </div>
         </div>
       )}
 

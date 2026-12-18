@@ -18,3 +18,7 @@ node_modules/
 dist/
 *.log
 .DS_Store
+
+# Local env templates stay out of git (removed from GitHub on purpose)
+.env.example
+desktop.ini

@@ -24,6 +24,7 @@ import { ThreeDColumnChart } from '../charts3d/ThreeDColumnChart';
 import { ThreeDProgressRing } from '../charts3d/ThreeDProgressRing';
 import { Customer3DCard } from '../Customer3DCard';
 import CustomerCardsView from '../CustomerCardsView';
+import OnboardingChecklistCard from '../customer/OnboardingChecklistCard';
 import {
   Wallet,
   CreditCard,
@@ -484,6 +485,8 @@ const CustomerDashboard: React.FC<CustomerDashboardProps> = ({
           />
         )}
       </div>
+
+      <OnboardingChecklistCard currentUser={currentUser as { id?: string; name: string; phone?: string; tenantId?: string } | undefined} onNavigate={onNavigateSection} />
 
       {/* Database Derived Custody Overview */}
       <div className="flex items-center justify-between text-xs text-[#9CA3AF] px-1">

@@ -26,6 +26,7 @@ import { ThreeDColumnChart } from '../charts3d/ThreeDColumnChart';
 import { ThreeDAreaChart } from '../charts3d/ThreeDAreaChart';
 import { ThreeDDonutChart } from '../charts3d/ThreeDDonutChart';
 import { UserManagementModal } from '../UserManagementModal';
+import FinanceAlertsPanel from './FinanceAlertsPanel';
 import {
   ShieldAlert,
   AlertTriangle,
@@ -424,6 +425,8 @@ const FinanceAnalystDashboard: React.FC<FinanceAnalystDashboardProps> = ({
           />
         )}
       </div>
+
+      <FinanceAlertsPanel />
 
       {/* 5 KPI Cards: Monitored Transactions, Fraud Prevented, AML Alerts, Risk Score, KYC Queue */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">

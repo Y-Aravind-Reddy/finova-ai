@@ -178,6 +178,20 @@ export const ROUTES: Record<string, RouteMeta> = {
     allowedRoles: ['ADMIN'],
     breadcrumb: ['Finova AI', 'Admin', 'Knowledge Base Management'],
   },
+  '/admin/alerts': {
+    path: '/admin/alerts',
+    title: 'Alerts',
+    category: 'Admin',
+    allowedRoles: ['ADMIN'],
+    breadcrumb: ['Finova AI', 'Admin', 'Alerts'],
+  },
+  '/admin/alert-rules': {
+    path: '/admin/alert-rules',
+    title: 'Alert Rules',
+    category: 'Admin',
+    allowedRoles: ['ADMIN'],
+    breadcrumb: ['Finova AI', 'Admin', 'Alert Rules'],
+  },
   '/admin/reports': {
     path: '/admin/reports',
     title: 'Operations Reports',

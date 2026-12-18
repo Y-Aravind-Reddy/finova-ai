@@ -5,6 +5,7 @@ import {
   UserAccount,
   UserRole,
 } from '../../data/finovaDatasets';
+import { supabase, isSupabaseConfigured } from '../../lib/supabase';
 import {
   fetchSupportTicketsResultFromDb,
   fetchSupportAggregatesResultFromDb,
@@ -151,6 +152,34 @@ const SupportExecutiveDashboard: React.FC<SupportExecutiveDashboardProps> = ({
     }
     return [];
   }, [supportAggregates]);
+
+  // RED tickets: Urgent/Critical priority, or an open EMERGENCY_TICKET alert (spec section 6).
+  const [emergencyTicketIds, setEmergencyTicketIds] = useState<Set<string>>(new Set());
+  useEffect(() => {
+    if (!isSupabaseConfigured()) return;
+    let cancelled = false;
+    supabase
+      .from('alerts')
+      .select('ticket_id')
+      .eq('rule_code', 'EMERGENCY_TICKET')
+      .neq('status', 'CLOSED')
+      .then(({ data }) => {
+        if (cancelled) return;
+        setEmergencyTicketIds(new Set((data || []).map((r: { ticket_id: string | null }) => r.ticket_id).filter((id): id is string => !!id)));
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [tickets.length]);
+
+  const isRedTicket = (t: SupportTicket) =>
+    String(t.priority) === 'Urgent' || String(t.priority) === 'Critical' || emergencyTicketIds.has(t.ticketId);
+
+  const redFirstTickets = useMemo(
+    () => [...tickets].sort((a, b) => Number(isRedTicket(b)) - Number(isRedTicket(a))),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [tickets, emergencyTicketIds]
+  );
 
   // Follow-ups queue for this tenant derived from active tickets
   const followUpQueue = React.useMemo(() => {
@@ -543,9 +572,19 @@ const SupportExecutiveDashboard: React.FC<SupportExecutiveDashboardProps> = ({
                       </td>
                     </tr>
                   ) : (
-                    tickets.slice(0, 12).map((t) => (
-                      <tr key={t.ticketId} className="hover:bg-[#121212]/50 transition-colors">
-                        <td className="py-2.5 font-bold text-[#E6C78B]">{t.ticketId}</td>
+                    redFirstTickets.slice(0, 12).map((t) => (
+                      <tr
+                        key={t.ticketId}
+                        className={`hover:bg-[#121212]/50 transition-colors ${isRedTicket(t) ? 'bg-[#2D0A0A]/40' : ''}`}
+                      >
+                        <td className="py-2.5 font-bold text-[#E6C78B]">
+                          <span className="flex items-center gap-2">
+                            {isRedTicket(t) && (
+                              <span className="px-1.5 py-0.5 rounded bg-[#EF4444] text-white text-[9px] font-bold animate-pulse">RED</span>
+                            )}
+                            {t.ticketId}
+                          </span>
+                        </td>
                         <td className="py-2.5">
                           <p className="font-semibold text-[#FAF7F0]">{t.customerName}</p>
                           <p className="text-[10px] text-[#9CA3AF]">{t.accountTier}</p>

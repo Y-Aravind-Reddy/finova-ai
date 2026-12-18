@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { FinovaLogo } from './FinovaLogo';
+import { AnimatedNumber } from './common/AnimatedNumber';
 import { HeroLeftScene, HeroRightCards, useHeroParallax } from './landing/HeroGlassVisuals';
 import { HeroArchitectureBackdrop, HeroTrustStrip } from './landing/HeroArchitecture';
 import {
@@ -519,7 +520,7 @@ const LandingPage: React.FC<LandingPageProps> = ({
                   3 Active Workspaces
                 </span>
                 <span className="px-2.5 py-1 rounded-md bg-[#121212] border border-[#3A3A3A] text-[#FAF7F0]">
-                  Core Health: 99.99%
+                  Core Health: <AnimatedNumber value="99.99%" />
                 </span>
               </div>
             </div>
@@ -531,11 +532,11 @@ const LandingPage: React.FC<LandingPageProps> = ({
                   Processed Volume (24h)
                 </span>
                 <span className="font-cinzel text-lg sm:text-xl font-bold text-[#FAF7F0] mt-1 block">
-                  $142.8M
+                  <AnimatedNumber value="$142.8M" />
                 </span>
                 <div className="flex items-center gap-1 text-[10px] font-mono text-[#D4A017] mt-1">
                   <TrendingUp size={11} />
-                  <span>+18.4% daily flow</span>
+                  <AnimatedNumber value="+18.4% daily flow" />
                 </div>
               </div>
 
@@ -544,11 +545,11 @@ const LandingPage: React.FC<LandingPageProps> = ({
                   AML Exceptions Flagged
                 </span>
                 <span className="font-cinzel text-lg sm:text-xl font-bold text-[#E6C78B] mt-1 block">
-                  95 Cleared
+                  <AnimatedNumber value="95 Cleared" />
                 </span>
                 <div className="flex items-center gap-1 text-[10px] font-mono text-[#B87333] mt-1">
                   <ShieldCheck size={11} />
-                  <span>0.08% False Positives</span>
+                  <AnimatedNumber value="0.08% False Positives" />
                 </div>
               </div>
 
@@ -557,7 +558,7 @@ const LandingPage: React.FC<LandingPageProps> = ({
                   KYC Verified Rate
                 </span>
                 <span className="font-cinzel text-lg sm:text-xl font-bold text-[#FAF7F0] mt-1 block">
-                  98.6%
+                  <AnimatedNumber value="98.6%" />
                 </span>
                 <div className="flex items-center gap-1 text-[10px] font-mono text-[#D4A017] mt-1">
                   <CheckCircle2 size={11} />
@@ -570,7 +571,7 @@ const LandingPage: React.FC<LandingPageProps> = ({
                   AI Inference Cycles
                 </span>
                 <span className="font-cinzel text-lg sm:text-xl font-bold text-[#E6C78B] mt-1 block">
-                  34.2K
+                  <AnimatedNumber value="34.2K" />
                 </span>
                 <div className="flex items-center gap-1 text-[10px] font-mono text-[#E6C78B] mt-1">
                   <Cpu size={11} />
@@ -989,7 +990,7 @@ const LandingPage: React.FC<LandingPageProps> = ({
             <div className="p-3 rounded-xl bg-[#121212] border border-[#3A3A3A]">
               <span className="text-[10px] text-[#9CA3AF] block uppercase">Registered Workspaces</span>
               <span className="font-cinzel text-lg font-bold text-[#FAF7F0] mt-1 block">
-                {saasMetrics.totalTenants} Companies
+                <AnimatedNumber value={`${saasMetrics.totalTenants} Companies`} />
               </span>
               <span className="text-[10px] text-[#D4A017]">3 Active in Platform</span>
             </div>
@@ -997,7 +998,7 @@ const LandingPage: React.FC<LandingPageProps> = ({
             <div className="p-3 rounded-xl bg-[#121212] border border-[#3A3A3A]">
               <span className="text-[10px] text-[#9CA3AF] block uppercase">Aggregate Users</span>
               <span className="font-cinzel text-lg font-bold text-[#FAF7F0] mt-1 block">
-                {saasMetrics.aggregateUsers.toLocaleString()}
+                <AnimatedNumber value={saasMetrics.aggregateUsers.toLocaleString('en-US')} />
               </span>
               <span className="text-[10px] text-[#E6C78B]">Across all tenants</span>
             </div>
@@ -1005,7 +1006,7 @@ const LandingPage: React.FC<LandingPageProps> = ({
             <div className="p-3 rounded-xl bg-[#121212] border border-[#3A3A3A]">
               <span className="text-[10px] text-[#9CA3AF] block uppercase">SaaS MRR (Simulated)</span>
               <span className="font-cinzel text-lg font-bold text-[#FAF7F0] mt-1 block">
-                ${(saasMetrics.totalMrr / 1000).toFixed(1)}k
+                <AnimatedNumber value={`$${(saasMetrics.totalMrr / 1000).toFixed(1)}k`} />
               </span>
               <span className="text-[10px] text-[#B87333]">Subscription fees</span>
             </div>
@@ -1013,7 +1014,7 @@ const LandingPage: React.FC<LandingPageProps> = ({
             <div className="p-3 rounded-xl bg-[#121212] border border-[#3A3A3A]">
               <span className="text-[10px] text-[#9CA3AF] block uppercase">Uptime Reliability</span>
               <span className="font-cinzel text-lg font-bold text-[#FAF7F0] mt-1 block">
-                {saasMetrics.systemUptime}
+                <AnimatedNumber value={saasMetrics.systemUptime} />
               </span>
               <span className="text-[10px] text-[#D4A017]">All regions green</span>
             </div>
@@ -1021,7 +1022,7 @@ const LandingPage: React.FC<LandingPageProps> = ({
             <div className="p-3 rounded-xl bg-[#121212] border border-[#3A3A3A]">
               <span className="text-[10px] text-[#9CA3AF] block uppercase">AI Query Volume</span>
               <span className="font-cinzel text-lg font-bold text-[#FAF7F0] mt-1 block">
-                {saasMetrics.aiQueriesToday.toLocaleString()}
+                <AnimatedNumber value={saasMetrics.aiQueriesToday.toLocaleString('en-US')} />
               </span>
               <span className="text-[10px] text-[#E6C78B]">Inferences today</span>
             </div>
@@ -1029,7 +1030,7 @@ const LandingPage: React.FC<LandingPageProps> = ({
             <div className="p-3 rounded-xl bg-[#121212] border border-[#3A3A3A]">
               <span className="text-[10px] text-[#9CA3AF] block uppercase">API Error Rate</span>
               <span className="font-cinzel text-lg font-bold text-[#FAF7F0] mt-1 block">
-                {saasMetrics.apiErrorRate}
+                <AnimatedNumber value={saasMetrics.apiErrorRate} />
               </span>
               <span className="text-[10px] text-[#D4A017]">Well within SLA</span>
             </div>

@@ -18,6 +18,7 @@ import {
 } from '../services/finovaDatabase';
 import { CustomerTransaction, UserAccount } from '../data/finovaDatasets';
 import { WidgetFailureNotice, WidgetStatusBadge } from './common/WidgetTelemetryStatus';
+import DailyReportsPanel from './reports/DailyReportsPanel';
 
 interface ReportsViewProps {
   currentUser?: UserAccount;
@@ -134,8 +135,13 @@ const ReportsView: React.FC<ReportsViewProps> = ({ currentUser }) => {
     }));
   }, [transactions]);
 
+  const showDailyReports =
+    currentUser?.role === 'ADMIN' || currentUser?.role === 'FINANCE_ANALYST' || currentUser?.role === 'SUPER_ADMIN';
+
   return (
     <div className="space-y-6">
+      {showDailyReports && <DailyReportsPanel />}
+
       {/* Top Action Bar */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-4 border-b border-[#D4A017]/25 gap-3">
         <div>
