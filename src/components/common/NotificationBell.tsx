@@ -12,6 +12,8 @@ interface NotificationBellProps {
   onNavigate: (route: string) => void;
   /** Verified role, used only to pick the right page for a link. */
   role?: string;
+  /** The full notifications page for this role. */
+  allRoute?: string;
 }
 
 const SEVERITY_STYLE: Record<AppNotification['severity'], string> = {
@@ -32,7 +34,7 @@ const SeverityIcon: React.FC<{ severity: AppNotification['severity'] }> = ({ sev
  * limits them to the user and their role in their tenant) and listens for new
  * rows over Supabase Realtime, so new alerts appear without a reload.
  */
-const NotificationBell: React.FC<NotificationBellProps> = ({ onNavigate, role }) => {
+const NotificationBell: React.FC<NotificationBellProps> = ({ onNavigate, role, allRoute }) => {
   const [items, setItems] = useState<AppNotification[]>([]);
   const [open, setOpen] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -189,6 +191,19 @@ const NotificationBell: React.FC<NotificationBellProps> = ({ onNavigate, role })
               </button>
             ))}
           </div>
+
+          {allRoute && (
+            <button
+              type="button"
+              onClick={() => {
+                setOpen(false);
+                onNavigate(allRoute);
+              }}
+              className="w-full px-4 py-2.5 border-t border-[#3A3A3A] text-center font-bold text-[#D4A017] hover:text-[#F5C542] hover:bg-[#301B05]/40"
+            >
+              View all notifications
+            </button>
+          )}
         </div>
       )}
     </div>

@@ -4,6 +4,7 @@ import { UserAccount, CustomerTransaction } from '../../data/finovaDatasets';
 import { fetchTransactionsResultFromDb } from '../../services/finovaDatabase';
 import { getStoredSession } from '../../data/authStore';
 import { getTenantById } from '../../data/tenantStore';
+import { HELD_TRANSACTION_MESSAGE, isHeldTransaction } from './heldTransaction';
 
 interface CustomerTransactionsPageProps {
   currentUser?: UserAccount;
@@ -191,9 +192,18 @@ const CustomerTransactionsPage: React.FC<CustomerTransactionsPageProps> = ({ cur
                     <td className="py-3 text-[#D4A017]">{t.category}</td>
                     <td className="py-3 text-[#6B7280]">{t.date}</td>
                     <td className="py-3">
-                      <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-[#141414] text-[#F5C542] border border-[#D4A017]/40">
-                        {t.status}
-                      </span>
+                      {isHeldTransaction(t.status) ? (
+                        <>
+                          <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-[#141414] text-[#E6C78B] border border-[#D4A017]/40">
+                            Under review
+                          </span>
+                          <span className="block text-[10px] text-[#9CA3AF] mt-1">{HELD_TRANSACTION_MESSAGE}</span>
+                        </>
+                      ) : (
+                        <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-[#141414] text-[#F5C542] border border-[#D4A017]/40">
+                          {t.status}
+                        </span>
+                      )}
                     </td>
                     <td className="py-3 text-right font-bold text-[#F5C542]">
                       {t.type === 'Credit' ? '+' : '-'}{currencySymbol}{t.amount.toLocaleString()} {currencyCode}

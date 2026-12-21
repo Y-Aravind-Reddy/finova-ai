@@ -2,6 +2,7 @@ import { UserAccount, UserRole } from './finovaDatasets';
 import { getStoredTenants, getTenantById } from './tenantStore';
 import { supabase, isSupabaseConfigured, SupabaseProfile } from '../lib/supabase';
 import { fetchCurrentUserProfileResultFromDb, saveProfileToDb } from '../services/finovaDatabase';
+import { saveOnboardingProgress } from '../services/onboardingProgress';
 
 export interface AuthSession {
   token: string;
@@ -996,6 +997,19 @@ export async function registerCustomerAsync(params: {
         };
 
         saveSession(session);
+
+        // Start the onboarding checklist (spec 6). Needs the new session: RLS
+        // lets a user write only their own row. Never blocks registration.
+        try {
+          await saveOnboardingProgress(userId, selectedTenantId, {
+            profile: Boolean(params.fullName.trim() && params.phone.trim()),
+            kyc_upload: false,
+            ocr_verified: false,
+            first_login_done: false,
+          });
+        } catch (onboardingErr) {
+          console.warn('Could not save onboarding progress at sign-up:', (onboardingErr as Error).message);
+        }
 
         if (typeof window !== 'undefined') {
           window.dispatchEvent(new CustomEvent('finova:user_registered', { detail: cleanUser }));

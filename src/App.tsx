@@ -96,7 +96,7 @@ const CustomerTransactionsPage = lazy(() => import('./components/customer/Custom
 const CustomerKycPage = lazy(() => import('./components/customer/CustomerKycPage'));
 const CustomerDocumentsPage = lazy(() => import('./components/customer/CustomerDocumentsPage'));
 const CustomerSupportPage = lazy(() => import('./components/customer/CustomerSupportPage'));
-const CustomerNotificationsPage = lazy(() => import('./components/customer/CustomerNotificationsPage'));
+const NotificationsPage = lazy(() => import('./components/common/NotificationsPage'));
 const CustomerSettingsPage = lazy(() => import('./components/customer/CustomerSettingsPage'));
 
 import { getStoredTenants } from './data/tenantStore';
@@ -455,6 +455,7 @@ export default function App() {
               case '/super-admin/audit-logs': return <SuperAdminAuditLogsPage currentUser={currentUser} />;
               case '/super-admin/enterprise-analytics': return <SuperAdminEnterpriseAnalyticsPage />;
               case '/super-admin/reports': return <ReportsView currentUser={currentUser} />;
+              case '/super-admin/notifications': return <NotificationsPage onNavigate={navigateTo} role={userRole} />;
               case '/super-admin/profile': return <ProfileView currentRole={userRole} userName={currentUser.name} currentUser={currentUser} onUpdateUser={handleProfileUpdated} />;
               case '/super-admin/ai-assistant': return <FinovaAiAssistantPage currentRole={userRole} userName={currentUser.name} />;
               case '/super-admin/document-ocr': return <DocumentOcrPage />;
@@ -478,6 +479,7 @@ export default function App() {
               case '/admin/alert-rules': return <AdminAlertRulesPage currentUser={currentUser} />;
               case '/admin/alerts': return <AdminAlertsPage currentUser={currentUser} onNavigate={navigateTo} />;
               case '/admin/reports': return <ReportsView currentUser={currentUser} />;
+              case '/admin/notifications': return <NotificationsPage onNavigate={navigateTo} role={userRole} />;
               case '/admin/profile': return <ProfileView currentRole={userRole} userName={currentUser.name} currentUser={currentUser} onUpdateUser={handleProfileUpdated} />;
               case '/admin/ai-assistant': return <FinovaAiAssistantPage currentRole={userRole} userName={currentUser.name} onNavigate={navigateTo} />;
               case '/admin/document-ocr': return <DocumentOcrPage />;
@@ -506,6 +508,7 @@ export default function App() {
               case '/finance/risk-scoring': return <FinanceRiskScoringPage />;
               case '/finance/customer-financial-insights': return <FinanceCustomerInsightsPage />;
               case '/finance/reports': return <ReportsView currentUser={currentUser} />;
+              case '/finance/notifications': return <NotificationsPage onNavigate={navigateTo} role={userRole} />;
               case '/finance/profile': return <ProfileView currentRole={userRole} userName={currentUser.name} currentUser={currentUser} onUpdateUser={handleProfileUpdated} />;
               case '/finance/ai-assistant': return <FinovaAiAssistantPage currentRole={userRole} userName={currentUser.name} />;
               case '/finance/transaction-classification': return <TransactionClassificationPage />;
@@ -523,6 +526,7 @@ export default function App() {
               case '/support/followups': return <SupportFollowupsPage />;
               case '/support/case-management': return <CaseManagementPage />;
               case '/support/reports': return <SupportReportsPage />;
+              case '/support/notifications': return <NotificationsPage onNavigate={navigateTo} role={userRole} />;
               case '/support/profile': return <ProfileView currentRole={userRole} userName={currentUser.name} currentUser={currentUser} onUpdateUser={handleProfileUpdated} />;
               case '/support/ai-assistant': return <FinovaAiAssistantPage currentRole={userRole} userName={currentUser.name} />;
               case '/support/document-ocr': return <DocumentOcrPage />;
@@ -540,7 +544,7 @@ export default function App() {
               case '/customer/documents': return <CustomerDocumentsPage currentUser={currentUser} tenantId={currentUser?.tenantId} />;
               case '/customer/ai-assistant': return <FinovaAiAssistantPage currentRole={userRole} userName={currentUser.name} />;
               case '/customer/support': return <CustomerSupportPage currentUser={currentUser} />;
-              case '/customer/notifications': return <CustomerNotificationsPage onNavigate={navigateTo} />;
+              case '/customer/notifications': return <NotificationsPage onNavigate={navigateTo} role={userRole} />;
               case '/customer/settings': return <CustomerSettingsPage currentUser={currentUser} />;
               default: return <CustomerDashboard onOpenCopilot={() => setCopilotOpen(true)} currentUser={currentUser} onNavigateSection={navigateTo} />;
             }
@@ -590,7 +594,7 @@ export default function App() {
               )}
             </div>
             <div className="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-xl bg-[#121212] border border-[#3A3A3A] text-xs font-mono text-[#E6C78B]"><span className="w-2 h-2 rounded-full bg-[#D4A017]" /><span className="font-bold uppercase tracking-wider">{userRole.replace('_', ' ')}</span></div>
-            {!isReadOnlyPreview && <NotificationBell onNavigate={navigateTo} role={userRole} />}
+            {!isReadOnlyPreview && <NotificationBell onNavigate={navigateTo} role={userRole} allRoute={`${ROLE_DEFAULT_ROUTES[userRole].replace(/\/dashboard$/, '')}/notifications`} />}
             <button onClick={() => setCopilotOpen(true)} className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-gradient-to-r from-[#D4A017] via-[#E6C78B] to-[#D4A017] text-[#1A1A1A] font-bold text-xs hover:brightness-110 shadow-[0_0_15px_rgba(212,160,23,0.35)] transition-all"><Bot size={15} /><span className="hidden sm:inline">AI Copilot</span></button>
           </div>
         </header>
