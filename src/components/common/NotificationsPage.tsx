@@ -1,19 +1,24 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Bell, CheckCircle2, AlertTriangle, RotateCw } from 'lucide-react';
-import { isSupabaseConfigured } from '../../lib/supabase';
+import { supabase, isSupabaseConfigured } from '../../lib/supabase';
 import {
   AppNotification,
   fetchNotifications,
   markNotificationsRead,
-  safeAppLink,
+  resolveAppLink,
 } from '../../services/notificationsClient';
 
-interface CustomerNotificationsPageProps {
+interface NotificationsPageProps {
   onNavigate?: (route: string) => void;
+  /** Verified role, used only to pick the right page for a link. */
+  role?: string;
 }
 
-/** Customers see only their own notifications; RLS enforces this in the database. */
-const CustomerNotificationsPage: React.FC<CustomerNotificationsPageProps> = ({ onNavigate }) => {
+/**
+ * Full notifications page for every role. RLS limits rows to the user's own
+ * and their role's rows in their tenant; new rows arrive over Realtime.
+ */
+const NotificationsPage: React.FC<NotificationsPageProps> = ({ onNavigate, role }) => {
   const [notices, setNotices] = useState<AppNotification[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -39,6 +44,29 @@ const CustomerNotificationsPage: React.FC<CustomerNotificationsPageProps> = ({ o
     load();
   }, [load]);
 
+  // New rows without a reload (RLS applies to Realtime too).
+  useEffect(() => {
+    if (!isSupabaseConfigured()) return;
+    let channel: ReturnType<typeof supabase.channel> | null = null;
+    let cancelled = false;
+
+    supabase.auth.getSession().then(({ data }) => {
+      if (!data.session || cancelled) return;
+      channel = supabase
+        .channel(`notifications-page-${data.session.user.id}`)
+        .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'notifications' }, (payload) => {
+          const row = payload.new as unknown as AppNotification;
+          setNotices((prev) => (prev.some((n) => n.id === row.id) ? prev : [row, ...prev].slice(0, 50)));
+        })
+        .subscribe();
+    });
+
+    return () => {
+      cancelled = true;
+      if (channel) supabase.removeChannel(channel);
+    };
+  }, []);
+
   const unreadIds = notices.filter((n) => !n.is_read).map((n) => n.id);
 
   const markAllRead = async () => {
@@ -56,7 +84,7 @@ const CustomerNotificationsPage: React.FC<CustomerNotificationsPageProps> = ({ o
       setNotices((prev) => prev.map((x) => (x.id === n.id ? { ...x, is_read: true } : x)));
       markNotificationsRead([n.id]).catch(() => load());
     }
-    const link = safeAppLink(n.link);
+    const link = resolveAppLink(n.link, role);
     if (link && onNavigate) onNavigate(link);
   };
 
@@ -66,7 +94,7 @@ const CustomerNotificationsPage: React.FC<CustomerNotificationsPageProps> = ({ o
         <div>
           <div className="flex items-center gap-2">
             <span className="px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold bg-[#D4A017] text-[#111111] uppercase tracking-wider">
-              Security Stream
+              Notification Stream
             </span>
             <span className="text-xs text-[#D4A017]">{unreadIds.length} unread</span>
           </div>
@@ -74,7 +102,7 @@ const CustomerNotificationsPage: React.FC<CustomerNotificationsPageProps> = ({ o
             Notifications & Alerts
           </h1>
           <p className="text-xs text-[#FFF8E7]/80 max-w-2xl mt-1">
-            Account updates, support ticket progress and verification requests.
+            Alerts, ticket updates, reports and verification requests for you and your role.
           </p>
         </div>
 
@@ -117,18 +145,26 @@ const CustomerNotificationsPage: React.FC<CustomerNotificationsPageProps> = ({ o
             className={`w-full text-left p-4 rounded-xl border transition-all ${
               n.is_read
                 ? 'bg-[#141414] border-[#D4A017]/20 opacity-80'
+                : n.severity === 'RED'
+                ? 'bg-gradient-to-br from-[#2D0A0A]/80 to-[#141414] border-[#EF4444]/70 shadow-md'
                 : 'bg-gradient-to-br from-[#301B05]/60 to-[#141414] border-[#F5C542]/50 shadow-md'
             }`}
           >
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2">
-                {!n.is_read && <span className="w-2 h-2 rounded-full bg-[#F5C542] animate-pulse" />}
+                {!n.is_read && (
+                  <span
+                    className={`w-2 h-2 rounded-full ${n.severity === 'RED' ? 'bg-[#EF4444] animate-pulse' : 'bg-[#F5C542]'}`}
+                  />
+                )}
                 {n.severity === 'SUCCESS' ? (
                   <CheckCircle2 size={14} className="text-emerald-300" />
-                ) : n.severity === 'RED' || n.severity === 'ORANGE' ? (
+                ) : n.severity === 'RED' ? (
+                  <AlertTriangle size={14} className={`text-[#F87171] ${n.is_read ? '' : 'animate-pulse'}`} />
+                ) : n.severity === 'ORANGE' ? (
                   <AlertTriangle size={14} className="text-[#FB923C]" />
                 ) : null}
-                <span className="font-bold text-[#FFF8E7] text-sm">{n.title}</span>
+                <span className={`font-bold text-sm ${n.severity === 'RED' ? 'text-[#FCA5A5]' : 'text-[#FFF8E7]'}`}>{n.title}</span>
               </div>
               <span className="text-[10px] text-[#6B7280]">{new Date(n.created_at).toLocaleString()}</span>
             </div>
@@ -140,4 +176,4 @@ const CustomerNotificationsPage: React.FC<CustomerNotificationsPageProps> = ({ o
   );
 };
 
-export default CustomerNotificationsPage;
+export default NotificationsPage;

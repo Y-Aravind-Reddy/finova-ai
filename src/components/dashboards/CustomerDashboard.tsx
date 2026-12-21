@@ -25,6 +25,7 @@ import { ThreeDProgressRing } from '../charts3d/ThreeDProgressRing';
 import { Customer3DCard } from '../Customer3DCard';
 import CustomerCardsView from '../CustomerCardsView';
 import OnboardingChecklistCard from '../customer/OnboardingChecklistCard';
+import { HELD_TRANSACTION_MESSAGE, isHeldTransaction } from '../customer/heldTransaction';
 import {
   Wallet,
   CreditCard,
@@ -795,9 +796,15 @@ const CustomerDashboard: React.FC<CustomerDashboardProps> = ({
                       </td>
 
                       <td className="py-2.5 text-right">
-                        <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#121212] text-[#E6C78B] border border-[#3A3A3A]">
-                          {tx.status}
+                        <span
+                          className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#121212] text-[#E6C78B] border border-[#3A3A3A]"
+                          title={isHeldTransaction(tx.status) ? HELD_TRANSACTION_MESSAGE : undefined}
+                        >
+                          {isHeldTransaction(tx.status) ? 'Under review' : tx.status}
                         </span>
+                        {isHeldTransaction(tx.status) && (
+                          <span className="block text-[10px] text-[#9CA3AF] font-normal mt-1">{HELD_TRANSACTION_MESSAGE}</span>
+                        )}
                       </td>
                     </tr>
                   ))

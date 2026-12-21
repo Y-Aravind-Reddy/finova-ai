@@ -237,6 +237,7 @@ export const RoleSidebar: React.FC<RoleSidebarProps> = ({
       </div>
 
       {renderNavItem('Reports', '/super-admin/reports', <FileText size={16} />)}
+      {renderNavItem('Notifications', '/super-admin/notifications', <Bell size={16} />)}
       {renderNavItem('Profile', '/super-admin/profile', <User size={16} />)}
     </>
   );
@@ -302,6 +303,7 @@ export const RoleSidebar: React.FC<RoleSidebarProps> = ({
         )}
       </div>
 
+      {renderNavItem('Notifications', '/admin/notifications', <Bell size={16} />)}
       {renderNavItem('Profile', '/admin/profile', <User size={16} />)}
     </>
   );
@@ -341,6 +343,7 @@ export const RoleSidebar: React.FC<RoleSidebarProps> = ({
         )}
       </div>
 
+      {renderNavItem('Notifications', '/finance/notifications', <Bell size={16} />)}
       {renderNavItem('Profile', '/finance/profile', <User size={16} />)}
     </>
   );
@@ -378,6 +381,7 @@ export const RoleSidebar: React.FC<RoleSidebarProps> = ({
         )}
       </div>
 
+      {renderNavItem('Notifications', '/support/notifications', <Bell size={16} />)}
       {renderNavItem('Profile', '/support/profile', <User size={16} />)}
     </>
   );

@@ -1,10 +1,14 @@
 import React, { useEffect, useState } from 'react';
 import { CheckCircle2, Circle, ClipboardCheck, RotateCw } from 'lucide-react';
 import { supabase, isSupabaseConfigured } from '../../lib/supabase';
+import {
+  ONBOARDING_STEP_ORDER as STEP_ORDER,
+  OnboardingStepKey,
+  OnboardingSteps,
+  saveOnboardingProgress,
+} from '../../services/onboardingProgress';
 
-export type OnboardingStepKey = 'profile' | 'kyc_upload' | 'ocr_verified' | 'first_login_done';
-
-export type OnboardingSteps = Record<OnboardingStepKey, boolean>;
+export type { OnboardingStepKey, OnboardingSteps };
 
 const STEP_LABELS: Record<OnboardingStepKey, { label: string; hint: string }> = {
   profile: { label: 'Complete your profile', hint: 'Name and phone number on file' },
@@ -12,8 +16,6 @@ const STEP_LABELS: Record<OnboardingStepKey, { label: string; hint: string }> = 
   ocr_verified: { label: 'Documents verified', hint: 'Our compliance team has approved your KYC' },
   first_login_done: { label: 'Sign in to Finova', hint: 'Welcome aboard' },
 };
-
-const STEP_ORDER: OnboardingStepKey[] = ['profile', 'kyc_upload', 'ocr_verified', 'first_login_done'];
 
 /** Where the "Continue" button sends the customer for each open step. */
 const STEP_ROUTE: Partial<Record<OnboardingStepKey, string>> = {
@@ -58,28 +60,9 @@ const OnboardingChecklistCard: React.FC<OnboardingChecklistCardProps> = ({ curre
           ocr_verified: (kycRows || []).some((r: { status: string }) => r.status === 'Verified'),
           first_login_done: true,
         };
-        const completed = STEP_ORDER.every((k) => derived[k]);
-
         // Save progress only when we know the tenant (required by the table).
-        // Not an upsert: users may UPDATE only steps / completed / last_seen_at
-        // (column grants), and an upsert would also try to update user_id and
-        // tenant_id, which the database rejects.
         if (currentUser.tenantId) {
-          const changes = { steps: derived, completed, last_seen_at: new Date().toISOString() };
-          const { data: updated, error: updateErr } = await supabase
-            .from('onboarding_progress')
-            .update(changes)
-            .eq('user_id', userId)
-            .select('user_id');
-          if (updateErr) throw new Error(updateErr.message);
-
-          if (!updated || updated.length === 0) {
-            const { error: insertErr } = await supabase
-              .from('onboarding_progress')
-              .insert({ user_id: userId, tenant_id: currentUser.tenantId, ...changes });
-            // 23505: another tab inserted the row first; that row is already current enough.
-            if (insertErr && insertErr.code !== '23505') throw new Error(insertErr.message);
-          }
+          await saveOnboardingProgress(userId, currentUser.tenantId, derived);
         }
 
         if (!cancelled) setSteps(derived);

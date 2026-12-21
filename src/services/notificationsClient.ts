@@ -1,4 +1,6 @@
 import { supabase } from '../lib/supabase';
+import type { UserRole } from '../data/finovaDatasets';
+import { ROLE_DEFAULT_ROUTES, ROUTES, isRouteAllowed } from '../routes/routesConfig';
 
 export type NotificationSeverity = 'RED' | 'ORANGE' | 'NORMAL' | 'SUCCESS';
 
@@ -25,15 +27,43 @@ export function safeAppLink(link: string | null | undefined): string | null {
   return link;
 }
 
+const ROLE_PREFIX: Record<UserRole, string> = {
+  SUPER_ADMIN: '/super-admin',
+  ADMIN: '/admin',
+  FINANCE_ANALYST: '/finance',
+  SUPPORT_EXECUTIVE: '/support',
+  CUSTOMER: '/customer',
+};
+
+/** Pages that exist under another name for some roles. */
+const LINK_ALIASES: Record<string, string> = {
+  '/finance/fraud-aml': '/finance/fraud-detection',
+};
+
 /**
- * The database links daily reports to /admin/reports for both ADMIN and
- * FINANCE_ANALYST, but finance analysts cannot open admin pages; send them to
- * the finance reports page, which shows the same daily reports.
+ * Turns a stored notification link into a page the user's role can open
+ * (STEP8 section 4: every link must exist or go to the nearest page).
+ *   1. A link the role may open is used as is.
+ *   2. Otherwise the same page under the role's own prefix, if it exists
+ *      (e.g. /admin/reports -> /finance/reports for a finance analyst).
+ *   3. Otherwise the role's dashboard.
+ * The role is only used to pick a page; access is still enforced by RLS.
  */
 export function resolveAppLink(link: string | null | undefined, role?: string): string | null {
   const safe = safeAppLink(link);
-  if (safe === '/admin/reports' && role === 'FINANCE_ANALYST') return '/finance/reports';
-  return safe;
+  if (!safe) return null;
+  const path = safe.split(/[?#]/)[0];
+  const userRole = role as UserRole | undefined;
+  if (!userRole || !(userRole in ROLE_PREFIX)) return safe;
+
+  if (ROUTES[path] && isRouteAllowed(path, userRole)) return safe;
+
+  const page = path.replace(/^\/[^/]+/, '');
+  let candidate = `${ROLE_PREFIX[userRole]}${page}`;
+  candidate = LINK_ALIASES[candidate] || candidate;
+  if (ROUTES[candidate] && isRouteAllowed(candidate, userRole)) return candidate;
+
+  return ROLE_DEFAULT_ROUTES[userRole];
 }
 
 export async function fetchNotifications(limit = 30): Promise<AppNotification[]> {

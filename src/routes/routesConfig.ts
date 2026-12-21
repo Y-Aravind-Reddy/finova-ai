@@ -83,6 +83,13 @@ export const ROUTES: Record<string, RouteMeta> = {
     allowedRoles: ['SUPER_ADMIN'],
     breadcrumb: ['Finova AI', 'Super Admin', 'Executive Reports'],
   },
+  '/super-admin/notifications': {
+    path: '/super-admin/notifications',
+    title: 'Notifications',
+    category: 'Super Admin',
+    allowedRoles: ['SUPER_ADMIN'],
+    breadcrumb: ['Finova AI', 'Super Admin', 'Notifications'],
+  },
   '/super-admin/profile': {
     path: '/super-admin/profile',
     title: 'Executive Profile',
@@ -198,6 +205,13 @@ export const ROUTES: Record<string, RouteMeta> = {
     category: 'Admin',
     allowedRoles: ['ADMIN'],
     breadcrumb: ['Finova AI', 'Admin', 'Operations Reports'],
+  },
+  '/admin/notifications': {
+    path: '/admin/notifications',
+    title: 'Notifications',
+    category: 'Admin',
+    allowedRoles: ['ADMIN'],
+    breadcrumb: ['Finova AI', 'Admin', 'Notifications'],
   },
   '/admin/profile': {
     path: '/admin/profile',
@@ -345,6 +359,13 @@ export const ROUTES: Record<string, RouteMeta> = {
     allowedRoles: ['FINANCE_ANALYST'],
     breadcrumb: ['Finova AI', 'Finance Analyst', 'Regulatory Reports'],
   },
+  '/finance/notifications': {
+    path: '/finance/notifications',
+    title: 'Notifications',
+    category: 'Finance Analyst',
+    allowedRoles: ['FINANCE_ANALYST'],
+    breadcrumb: ['Finova AI', 'Finance Analyst', 'Notifications'],
+  },
   '/finance/profile': {
     path: '/finance/profile',
     title: 'Analyst Profile',
@@ -433,6 +454,13 @@ export const ROUTES: Record<string, RouteMeta> = {
     category: 'Support Executive',
     allowedRoles: ['SUPPORT_EXECUTIVE'],
     breadcrumb: ['Finova AI', 'Support Executive', 'Support Reports'],
+  },
+  '/support/notifications': {
+    path: '/support/notifications',
+    title: 'Notifications',
+    category: 'Support Executive',
+    allowedRoles: ['SUPPORT_EXECUTIVE'],
+    breadcrumb: ['Finova AI', 'Support Executive', 'Notifications'],
   },
   '/support/profile': {
     path: '/support/profile',
