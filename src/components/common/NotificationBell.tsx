@@ -5,6 +5,7 @@ import {
   AppNotification,
   fetchNotifications,
   markNotificationsRead,
+  toAppNotification,
   resolveAppLink,
 } from '../../services/notificationsClient';
 
@@ -69,7 +70,7 @@ const NotificationBell: React.FC<NotificationBellProps> = ({ onNavigate, role, a
           'postgres_changes',
           { event: 'INSERT', schema: 'public', table: 'notifications' },
           (payload) => {
-            const row = payload.new as unknown as AppNotification;
+            const row = toAppNotification(payload.new as Record<string, unknown>);
             setItems((prev) => {
               if (prev.some((n) => n.id === row.id)) return prev;
               return [row, ...prev].slice(0, 30);

@@ -209,7 +209,7 @@ const SuperAdminDashboard: React.FC<SuperAdminDashboardProps> = ({
       tier: userData.tier || 'Executive Staff',
       createdDate: new Date().toISOString().split('T')[0],
       lastActive: 'Just now',
-      phone: userData.phone || '+1 (212) 555-0100',
+      phone: userData.phone || '',
       country: userData.country || 'United States',
       twoFactorEnabled: true,
       tenantId: userData.tenantId || 'tenant_apex_bank',

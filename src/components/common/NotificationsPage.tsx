@@ -5,6 +5,7 @@ import {
   AppNotification,
   fetchNotifications,
   markNotificationsRead,
+  toAppNotification,
   resolveAppLink,
 } from '../../services/notificationsClient';
 
@@ -55,7 +56,7 @@ const NotificationsPage: React.FC<NotificationsPageProps> = ({ onNavigate, role 
       channel = supabase
         .channel(`notifications-page-${data.session.user.id}`)
         .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'notifications' }, (payload) => {
-          const row = payload.new as unknown as AppNotification;
+          const row = toAppNotification(payload.new as Record<string, unknown>);
           setNotices((prev) => (prev.some((n) => n.id === row.id) ? prev : [row, ...prev].slice(0, 50)));
         })
         .subscribe();

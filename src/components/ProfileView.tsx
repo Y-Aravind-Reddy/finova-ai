@@ -4,6 +4,7 @@ import { UserRole, UserAccount } from '../data/finovaDatasets';
 import { supabase, isSupabaseConfigured } from '../lib/supabase';
 import { getStoredSession, saveSession, getStoredUsers, saveStoredUsers } from '../data/authStore';
 import { fetchCurrentUserProfileResultFromDb, saveProfileToDb } from '../services/finovaDatabase';
+import { isSmsStaffRole, normalizePhone } from '../services/phoneNumber';
 import {
   ShieldCheck,
   Key,
@@ -49,7 +50,7 @@ const ProfileView: React.FC<ProfileViewProps> = ({
     tier: 'Private Wealth Tier 3' as const,
     createdDate: '2024-01-01',
     lastActive: 'Just now',
-    phone: '+1 (212) 555-0100',
+    phone: '',
     country: 'United States',
     twoFactorEnabled: true,
     tenantId: 'tenant_apex_bank',
@@ -64,11 +65,17 @@ const ProfileView: React.FC<ProfileViewProps> = ({
   const [profileError, setProfileError] = useState<string | null>(null);
   const [loadingProfile, setLoadingProfile] = useState<boolean>(false);
   const [isEditing, setIsEditing] = useState(false);
-  const [phone, setPhone] = useState(initialUser.phone || '+1 (212) 555-0100');
+  const [phone, setPhone] = useState(initialUser.phone || '');
   const [country, setCountry] = useState(initialUser.country || 'United States');
   const [notes, setNotes] = useState(initialUser.notes || '');
   const [saving, setSaving] = useState(false);
   const [statusMsg, setStatusMsg] = useState<{ text: string; type: 'success' | 'error' } | null>(null);
+
+  // Staff phone numbers receive urgent SMS alerts, so they must be in a format the
+  // SMS sender accepts. The role here only changes the form; RLS guards the write.
+  const isSmsStaff = isSmsStaffRole(user.role);
+  const phoneCheck = isSmsStaff ? normalizePhone(phone) : null;
+  const phoneError = phoneCheck && !phoneCheck.ok ? phoneCheck.error : null;
 
   // Fetch live profile from Supabase on mount
   useEffect(() => {
@@ -84,7 +91,7 @@ const ProfileView: React.FC<ProfileViewProps> = ({
 
         if (res.profile) {
           setUser(res.profile);
-          setPhone(res.profile.phone || '+1 (212) 555-0100');
+          setPhone(res.profile.phone || '');
           setCountry(res.profile.country || 'United States');
           setNotes(res.profile.notes || '');
 
@@ -114,19 +121,23 @@ const ProfileView: React.FC<ProfileViewProps> = ({
 
   const handleSaveProfile = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (phoneError) return;
     setSaving(true);
     setStatusMsg(null);
 
+    const savedPhone = phoneCheck && phoneCheck.ok ? phoneCheck.value : phone.trim();
     const updatedUser: UserAccount = {
       ...user,
-      phone,
+      phone: savedPhone,
       country,
       notes,
     };
 
     // 1. If Supabase is configured, update in Supabase PostgreSQL profiles table first
     if (isSupabaseConfigured() && user.id) {
-      const res = await saveProfileToDb(updatedUser);
+      // Send only the fields a user may edit on their own profile, never
+      // role, status or tenant (those are managed server-side).
+      const res = await saveProfileToDb({ id: user.id, phone: savedPhone, country, notes });
       if (!res.success) {
         setSaving(false);
         setStatusMsg({
@@ -139,13 +150,14 @@ const ProfileView: React.FC<ProfileViewProps> = ({
 
     // 2. Update local user, session & user cache ONLY after backend confirmation
     setUser(updatedUser);
+    setPhone(savedPhone);
     if (session) {
       session.user = updatedUser;
       saveSession(session);
     }
 
     const storedUsers = getStoredUsers();
-    const updatedUsers = storedUsers.map((u) => (u.id === user.id ? { ...u, phone, country, notes } : u));
+    const updatedUsers = storedUsers.map((u) => (u.id === user.id ? { ...u, phone: savedPhone, country, notes } : u));
     saveStoredUsers(updatedUsers);
 
     if (onUpdateUser) {
@@ -278,11 +290,21 @@ const ProfileView: React.FC<ProfileViewProps> = ({
             <div>
               <label className="block text-[#E6C78B] mb-1 font-semibold">Primary Contact Phone</label>
               <input
-                type="text"
+                type="tel"
+                inputMode="tel"
+                autoComplete="tel"
                 value={phone}
                 onChange={(e) => setPhone(e.target.value)}
-                className="w-full bg-[#121212] border border-[#3A3A3A] focus:border-[#D4A017] rounded-xl px-3.5 py-2 text-[#FAF7F0] focus:outline-none"
+                aria-invalid={!!phoneError}
+                className={`w-full bg-[#121212] border focus:border-[#D4A017] rounded-xl px-3.5 py-2 text-[#FAF7F0] focus:outline-none ${
+                  phoneError ? 'border-[#EF4444]' : 'border-[#3A3A3A]'
+                }`}
               />
+              {isSmsStaff && (
+                <p className={`mt-1 text-[10px] ${phoneError ? 'text-[#FCA5A5]' : 'text-[#9CA3AF]'}`}>
+                  {phoneError || 'Used for urgent SMS alerts, e.g. +91 98765 43210'}
+                </p>
+              )}
             </div>
 
             <div>
@@ -317,7 +339,7 @@ const ProfileView: React.FC<ProfileViewProps> = ({
             </button>
             <button
               type="submit"
-              disabled={saving}
+              disabled={saving || !!phoneError}
               className="px-5 py-2 rounded-xl bg-gradient-to-r from-[#D4A017] via-[#E6C78B] to-[#D4A017] text-[#1A1A1A] font-bold hover:brightness-110 flex items-center gap-1.5"
             >
               <Save size={14} />
@@ -409,7 +431,7 @@ const ProfileView: React.FC<ProfileViewProps> = ({
                 <span className="text-[#9CA3AF]">Registered Contact Phone</span>
                 <span className="text-[10px] text-[#D4A017] font-bold">Direct Line</span>
               </div>
-              <p className="font-cinzel text-sm font-bold text-[#FAF7F0] mt-1">{user.phone || '+1 (212) 555-0100'}</p>
+              <p className="font-cinzel text-sm font-bold text-[#FAF7F0] mt-1">{user.phone || 'Not set'}</p>
               <p className="text-[10px] text-[#9CA3AF] mt-0.5">Verified SMS / Voice OTP</p>
             </div>
 

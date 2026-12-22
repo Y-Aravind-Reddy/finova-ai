@@ -81,7 +81,7 @@ const CustomerSettingsPage: React.FC<CustomerSettingsPageProps> = ({ currentUser
           <div>
             <span className="font-bold text-[#FFF8E7] block">Encrypted Wire SMS Bulletins</span>
             <span className="text-[11px] text-[#6B7280]">
-              Instant text notification to {activeUser?.phone || '+1 (212) 555-0100'} on wire releases.
+              Instant text notification to {activeUser?.phone || 'your registered number'} on wire releases.
             </span>
           </div>
           <input

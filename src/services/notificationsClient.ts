@@ -66,6 +66,22 @@ export function resolveAppLink(link: string | null | undefined, role?: string): 
   return ROLE_DEFAULT_ROUTES[userRole];
 }
 
+/**
+ * Copies only the display fields from a Realtime row, so nothing else the
+ * row carries is ever kept in page state.
+ */
+export function toAppNotification(row: Record<string, unknown>): AppNotification {
+  return {
+    id: String(row.id),
+    severity: (row.severity as NotificationSeverity) || 'NORMAL',
+    title: typeof row.title === 'string' ? row.title : '',
+    body: typeof row.body === 'string' ? row.body : '',
+    link: typeof row.link === 'string' ? row.link : null,
+    is_read: row.is_read === true,
+    created_at: typeof row.created_at === 'string' ? row.created_at : new Date().toISOString(),
+  };
+}
+
 export async function fetchNotifications(limit = 30): Promise<AppNotification[]> {
   const { data, error } = await supabase
     .from('notifications')

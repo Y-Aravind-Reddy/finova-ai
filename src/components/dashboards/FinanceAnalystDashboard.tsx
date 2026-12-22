@@ -825,7 +825,7 @@ const FinanceAnalystDashboard: React.FC<FinanceAnalystDashboardProps> = ({
             tier: newUserData.tier || 'Private Wealth Tier 3',
             createdDate: new Date().toISOString().split('T')[0],
             lastActive: 'Just now',
-            phone: newUserData.phone || '+1 (212) 555-0100',
+            phone: newUserData.phone || '',
             country: newUserData.country || 'Switzerland',
             twoFactorEnabled: true,
             tenantId,
