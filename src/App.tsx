@@ -67,6 +67,7 @@ const AdminUserManagementPage = lazy(() => import('./components/admin/AdminUserM
 const AdminKnowledgeBasePage = lazy(() => import('./components/admin/AdminKnowledgeBasePage'));
 const AdminAlertRulesPage = lazy(() => import('./components/admin/AdminAlertRulesPage'));
 const AdminAlertsPage = lazy(() => import('./components/admin/AdminAlertsPage'));
+const AdminAgentActivityPage = lazy(() => import('./components/admin/AdminAgentActivityPage'));
 
 // Finance Analyst Pages
 const FinanceTransactionAnalyticsPage = lazy(() => import('./components/finance/FinanceTransactionAnalyticsPage'));
@@ -478,6 +479,7 @@ export default function App() {
               case '/admin/knowledge-base': return <AdminKnowledgeBasePage currentUser={currentUser} />;
               case '/admin/alert-rules': return <AdminAlertRulesPage currentUser={currentUser} />;
               case '/admin/alerts': return <AdminAlertsPage currentUser={currentUser} onNavigate={navigateTo} />;
+              case '/admin/agent-activity': return <AdminAgentActivityPage currentUser={currentUser} onNavigate={navigateTo} />;
               case '/admin/reports': return <ReportsView currentUser={currentUser} />;
               case '/admin/notifications': return <NotificationsPage onNavigate={navigateTo} role={userRole} />;
               case '/admin/profile': return <ProfileView currentRole={userRole} userName={currentUser.name} currentUser={currentUser} onUpdateUser={handleProfileUpdated} />;
