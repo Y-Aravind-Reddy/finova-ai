@@ -236,7 +236,6 @@ export const RoleSidebar: React.FC<RoleSidebarProps> = ({
         )}
       </div>
 
-      {renderNavItem('Agent Activity', '/admin/agent-activity', <Bot size={16} />)}
       {renderNavItem('Reports', '/super-admin/reports', <FileText size={16} />)}
       {renderNavItem('Notifications', '/super-admin/notifications', <Bell size={16} />)}
       {renderNavItem('Profile', '/super-admin/profile', <User size={16} />)}

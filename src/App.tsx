@@ -455,7 +455,6 @@ export default function App() {
               case '/super-admin/ai-configuration': return <SuperAdminAiConfigPage currentUser={currentUser} />;
               case '/super-admin/audit-logs': return <SuperAdminAuditLogsPage currentUser={currentUser} />;
               case '/super-admin/enterprise-analytics': return <SuperAdminEnterpriseAnalyticsPage />;
-              case '/admin/agent-activity': return <AdminAgentActivityPage currentUser={currentUser} onNavigate={navigateTo} />;
               case '/super-admin/reports': return <ReportsView currentUser={currentUser} />;
               case '/super-admin/notifications': return <NotificationsPage onNavigate={navigateTo} role={userRole} />;
               case '/super-admin/profile': return <ProfileView currentRole={userRole} userName={currentUser.name} currentUser={currentUser} onUpdateUser={handleProfileUpdated} />;

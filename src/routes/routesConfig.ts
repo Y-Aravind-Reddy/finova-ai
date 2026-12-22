@@ -196,7 +196,7 @@ export const ROUTES: Record<string, RouteMeta> = {
     path: '/admin/agent-activity',
     title: 'Agent Activity',
     category: 'Admin',
-    allowedRoles: ['ADMIN', 'SUPER_ADMIN'],
+    allowedRoles: ['ADMIN'],
     breadcrumb: ['Finova AI', 'Admin', 'Agent Activity'],
   },
   '/admin/alert-rules': {

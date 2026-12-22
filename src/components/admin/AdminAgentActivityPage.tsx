@@ -75,9 +75,6 @@ interface SmsSettings {
   available: boolean;
   enabled: boolean;
   maxPerHour: number | null;
-  /** SUPER_ADMIN sees every bank's rules: how many banks, and how many have SMS on. */
-  banks: number;
-  enabledBanks: number;
 }
 
 interface Section<T> {
@@ -143,15 +140,12 @@ const settle = async <T,>(fn: () => Promise<T>): Promise<Section<T>> => {
 };
 
 const AdminAgentActivityPage: React.FC<AdminAgentActivityPageProps> = ({ currentUser, onNavigate }) => {
-  // RLS decides what each role can read: a SUPER_ADMIN sees alerts, alert rules and daily
-  // reports for every bank, but onboarding rows and notifications only for themselves.
-  const isSuperAdmin = currentUser.role === 'SUPER_ADMIN';
   const [loading, setLoading] = useState(true);
   const [loadedAt, setLoadedAt] = useState<string | null>(null);
   const [alerts, setAlerts] = useState<Section<AlertLite[]>>({ data: null, error: null });
   const [pending, setPending] = useState<Section<PendingExplain>>({ data: null, error: null });
   const [email, setEmail] = useState<Section<EmailStats>>({ data: null, error: null });
-  const [onboarding, setOnboarding] = useState<Section<OnboardingStats | null>>({ data: null, error: null });
+  const [onboarding, setOnboarding] = useState<Section<OnboardingStats>>({ data: null, error: null });
   const [report, setReport] = useState<Section<ReportLite | null>>({ data: null, error: null });
   const [sms, setSms] = useState<Section<SmsSettings>>({ data: null, error: null });
 
@@ -202,8 +196,6 @@ const AdminAgentActivityPage: React.FC<AdminAgentActivityPageProps> = ({ current
         return stats;
       }),
       settle(async () => {
-        // Onboarding is per bank (ADMIN only in RLS); a SUPER_ADMIN would only see their own row.
-        if (isSuperAdmin) return null;
         const { data, error } = await supabase
           .from('onboarding_progress')
           .select('steps, completed, reminders_sent, last_reminder_at')
@@ -242,19 +234,14 @@ const AdminAgentActivityPage: React.FC<AdminAgentActivityPageProps> = ({ current
         return ((data || [])[0] as ReportLite | undefined) ?? null;
       }),
       settle(async () => {
-        // One row per bank: an ADMIN gets their bank's row, a SUPER_ADMIN gets every bank's.
-        const { data, error } = await supabase.from('alert_rules').select('*').limit(1000);
+        const { data, error } = await supabase.from('alert_rules').select('*').maybeSingle();
         if (error) throw new Error(error.message);
-        const rows = (data || []) as { sms_enabled?: unknown; max_sms_per_hour?: unknown }[];
-        const available =
-          rows.length > 0 && rows.every((r) => typeof r.sms_enabled === 'boolean' && typeof r.max_sms_per_hour === 'number');
-        const enabledBanks = available ? rows.filter((r) => r.sms_enabled === true).length : 0;
+        const row = (data || null) as { sms_enabled?: unknown; max_sms_per_hour?: unknown } | null;
+        const available = !!row && typeof row.sms_enabled === 'boolean' && typeof row.max_sms_per_hour === 'number';
         return {
           available,
-          enabled: enabledBanks > 0,
-          maxPerHour: available && rows.length === 1 ? (rows[0].max_sms_per_hour as number) : null,
-          banks: rows.length,
-          enabledBanks,
+          enabled: available && row!.sms_enabled === true,
+          maxPerHour: available ? (row!.max_sms_per_hour as number) : null,
         };
       }),
     ]);
@@ -267,7 +254,7 @@ const AdminAgentActivityPage: React.FC<AdminAgentActivityPageProps> = ({ current
     setSms(s);
     setLoadedAt(new Date().toISOString());
     setLoading(false);
-  }, [isSuperAdmin]);
+  }, []);
 
   useEffect(() => {
     load();
@@ -347,9 +334,7 @@ const AdminAgentActivityPage: React.FC<AdminAgentActivityPageProps> = ({ current
         <div>
           <div className="flex items-center gap-2 text-[#D4A017]">
             <Bot size={16} />
-            <span className="font-bold text-[#F5C542]">
-              {isSuperAdmin ? 'All banks' : currentUser.tenantName || currentUser.tenantId || 'Workspace'}
-            </span>
+            <span className="font-bold text-[#F5C542]">{currentUser.tenantName || currentUser.tenantId || 'Workspace'}</span>
           </div>
           <h1 className="font-cinzel text-xl sm:text-2xl md:text-3xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-[#FFF8E7] via-[#F5C542] to-[#D4A017] mt-1">
             Agent Activity
@@ -433,9 +418,7 @@ const AdminAgentActivityPage: React.FC<AdminAgentActivityPageProps> = ({ current
                     <MiniCount label="Skipped" value={email.data.SKIPPED} />
                   </div>
                   {email.data.oldestPending && <p>Oldest pending email: {ago(email.data.oldestPending)}.</p>}
-                  <p className="text-[#6B7280]">
-                    {isSuperAdmin ? 'Counts only notifications sent to you.' : "Counts only your notifications and the Admin team's."}
-                  </p>
+                  <p className="text-[#6B7280]">Counts only your notifications and the Admin team's.</p>
                 </>
               )}
               {emailHealth === 'warn' && (
@@ -464,10 +447,8 @@ const AdminAgentActivityPage: React.FC<AdminAgentActivityPageProps> = ({ current
               title="Onboarding reminders"
               schedule="Every hour"
               health={onboardingHealth}
-              healthLabel={isSuperAdmin ? 'Per bank' : undefined}
               error={onboarding.error}
             >
-              {isSuperAdmin && <p className="text-[#9CA3AF]">Onboarding progress is kept per bank. Each bank's Admin sees it here.</p>}
               {onboarding.data && (
                 <>
                   <p>
@@ -497,7 +478,7 @@ const AdminAgentActivityPage: React.FC<AdminAgentActivityPageProps> = ({ current
               schedule="Every day, 09:00 IST"
               health={reportHealth}
               error={report.error}
-              action={onNavigate ? { label: 'Open reports', onClick: () => go(isSuperAdmin ? '/super-admin/reports' : '/admin/reports') } : undefined}
+              action={onNavigate ? { label: 'Open reports', onClick: () => go('/admin/reports') } : undefined}
             >
               {report.data ? (
                 <p>
@@ -516,13 +497,9 @@ const AdminAgentActivityPage: React.FC<AdminAgentActivityPageProps> = ({ current
               health={sms.error ? 'unknown' : sms.data?.enabled ? 'ok' : 'idle'}
               healthLabel={sms.error ? undefined : sms.data?.available ? (sms.data.enabled ? 'On' : 'Off') : 'Not set up'}
               error={sms.error}
-              action={onNavigate && !isSuperAdmin ? { label: 'Alert rules', onClick: () => go('/admin/alert-rules') } : undefined}
+              action={onNavigate ? { label: 'Alert rules', onClick: () => go('/admin/alert-rules') } : undefined}
             >
-              {sms.data?.available && isSuperAdmin ? (
-                <p>
-                  On for <strong>{sms.data.enabledBanks}</strong> of <strong>{sms.data.banks}</strong> bank{sms.data.banks === 1 ? '' : 's'}.
-                </p>
-              ) : sms.data?.available ? (
+              {sms.data?.available ? (
                 <p>
                   {sms.data.enabled ? 'On' : 'Off'} · up to <strong>{sms.data.maxPerHour}</strong> SMS per hour.
                 </p>
@@ -549,7 +526,7 @@ const AdminAgentActivityPage: React.FC<AdminAgentActivityPageProps> = ({ current
             <section className="rounded-2xl bg-[#1E1E1E]/95 border border-[#D4A017]/30 p-5 space-y-3">
               <div className="flex items-center justify-between">
                 <h2 className="text-[#D4A017] font-bold">Recent RED alerts</h2>
-                {onNavigate && !isSuperAdmin && (
+                {onNavigate && (
                   <button type="button" onClick={() => go('/admin/alerts')} className="text-[#9CA3AF] hover:text-[#F5C542]">
                     View all alerts →
                   </button>
